@@ -32,6 +32,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import io.github.dottorbooom.trovailsocio.Preferences
+import io.github.dottorbooom.trovailsocio.RANKS_AS_SHOWN
 import io.github.dottorbooom.trovailsocio.engine.Card
 import io.github.dottorbooom.trovailsocio.engine.DEFAULT_TARGET
 import io.github.dottorbooom.trovailsocio.engine.GameRules
@@ -183,7 +184,7 @@ private fun CallStep(players: List<String>, rules: GameRules, call: Call, blind:
     val seats = players.indices.toList()
     Section("Chi ha chiamato?") { Choices(seats, call.caller, players::get) { onChange(call.copy(caller = it)) } }
     Section("Valore chiamato") {
-        Choices(Rank.entries.reversed(), call.rank, { it.label.replaceFirstChar(Char::uppercase) }) { rank ->
+        Choices(RANKS_AS_SHOWN, call.rank, { it.label.replaceFirstChar(Char::uppercase) }) { rank ->
             val canRaise = rank == Rank.TWO || !rules.raiseOnlyOnTwo
             onChange(call.copy(rank = rank, target = if (canRaise) call.target else DEFAULT_TARGET))
         }

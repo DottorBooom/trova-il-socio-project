@@ -28,6 +28,20 @@ val Rank.label: String
         Rank.TWO -> "2"
     }
 
+/** The order in which cards are shown, left to right: by face value, not by strength. */
+val RANKS_AS_SHOWN: List<Rank> = listOf(
+    Rank.KING,
+    Rank.KNIGHT,
+    Rank.JACK,
+    Rank.SEVEN,
+    Rank.SIX,
+    Rank.FIVE,
+    Rank.FOUR,
+    Rank.THREE,
+    Rank.TWO,
+    Rank.ACE,
+)
+
 /** The mark in the corner of the card. */
 val Rank.short: String
     get() = when (this) {

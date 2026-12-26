@@ -33,6 +33,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
+import io.github.dottorbooom.trovailsocio.RANKS_AS_SHOWN
 import io.github.dottorbooom.trovailsocio.engine.Card
 import io.github.dottorbooom.trovailsocio.engine.Rank
 import io.github.dottorbooom.trovailsocio.engine.Suit
@@ -76,7 +77,7 @@ fun SuitIcon(suit: Suit, size: Dp, modifier: Modifier = Modifier) {
 /** How a card appears in the grid. */
 class CardLook(val alpha: Float = 1f, val border: Color? = null)
 
-/** All the 40 cards, a row for each suit from the ace to the two, in the space available. */
+/** All the 40 cards, a row for each suit from the king to the ace, in the space available. */
 @Composable
 fun CardGrid(modifier: Modifier = Modifier, look: (Card) -> CardLook, onClick: (Card) -> Unit) {
     val gap = 3.dp
@@ -87,7 +88,7 @@ fun CardGrid(modifier: Modifier = Modifier, look: (Card) -> CardLook, onClick: (
         Column(verticalArrangement = Arrangement.spacedBy(gap)) {
             for (suit in Suit.entries) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
-                    for (rank in Rank.entries.reversed()) {
+                    for (rank in RANKS_AS_SHOWN) {
                         val card = Card(rank, suit)
                         val cardLook = look(card)
                         val shape = RoundedCornerShape(12)

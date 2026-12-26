@@ -23,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.dottorbooom.trovailsocio.Analysis
+import io.github.dottorbooom.trovailsocio.RANKS_AS_SHOWN
 import io.github.dottorbooom.trovailsocio.engine.Game
 import io.github.dottorbooom.trovailsocio.engine.PLAYER_COUNT
 import io.github.dottorbooom.trovailsocio.engine.PartnerEstimate
@@ -124,7 +125,7 @@ private fun Line(name: String, value: String) {
 @Composable
 private fun CardSection(title: String, cards: List<PlayingCard>?, mine: Set<PlayingCard>) {
     if (cards == null) return Section(title) { Hint("Il seme non è ancora stato dichiarato.") }
-    val (own, others) = cards.sortedByDescending { it.rank }.partition { it in mine }
+    val (own, others) = cards.sortedBy { RANKS_AS_SHOWN.indexOf(it.rank) }.partition { it in mine }
     Section("$title: ${others.size}" + if (own.isEmpty()) "" else " (e ${own.size} in mano tua)") {
         (others + own).chunked(8).forEach { row ->
             Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
