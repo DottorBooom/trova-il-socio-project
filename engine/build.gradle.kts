@@ -33,3 +33,14 @@ tasks.test {
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
     }
 }
+
+fun registerTool(name: String, mainClassName: String, about: String) =
+    tasks.register<JavaExec>(name) {
+        group = "verification"
+        description = about
+        classpath = sourceSets.test.get().runtimeClasspath
+        mainClass = "io.github.dottorbooom.trovailsocio.engine.simulation.$mainClassName"
+    }
+
+registerTool("simulate", "SimulationKt", "Measures how often the estimate finds the partner in bot games.")
+registerTool("benchmark", "BenchmarkKt", "Measures the time and the noise of the estimate.")

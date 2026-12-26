@@ -23,6 +23,8 @@ public data class GameRules(
     val blindMinTarget: Int = 70,
     /** Whether the suit declared after a blind first trick counts as trump in that trick too. */
     val trumpCountsInBlindTrick: Boolean = true,
+    /** Whether the auction must go down to the two before the target can be raised. */
+    val raiseOnlyOnTwo: Boolean = true,
 )
 
 /**
@@ -56,6 +58,9 @@ public data class GameSetup(
         require(opener in players.indices) { "Invalid opener: $opener" }
         require(me == null || me in players.indices) { "Invalid user seat: $me" }
         require(target in DEFAULT_TARGET..TOTAL_POINTS) { "Invalid target: $target" }
+        require(target == DEFAULT_TARGET || calledRank == Rank.TWO || !rules.raiseOnlyOnTwo) {
+            "The target can be raised only when the two is called"
+        }
         require(myHand == null || me != null) { "An observer has no hand" }
         require(myHand == null || myHand.size == HAND_SIZE) { "A hand has $HAND_SIZE cards" }
         require((calledSuit == null) == isFirstTrickBlind) {

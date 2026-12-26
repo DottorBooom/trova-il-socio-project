@@ -38,10 +38,10 @@ class CardCountTest {
         repeat(200) { seed ->
             val random = Random(seed)
             val hands = deal(random)
-            val states = playOut(Game.start(setup(target = 65)), hands, Suit.COPPE, random)
+            val states = playOut(Game.start(setup(calledRank = Rank.TWO, target = 65)), hands, Suit.COPPE, random)
             states.dropLast(1).forEach { assertNull(it.callerSideWon) }
             val end = states.last()
-            val side = setOf(0, hands.indexOfFirst { card("3C") in it })
+            val side = setOf(0, hands.indexOfFirst { card("2C") in it })
             val points = end.tricks.filter { it.winner in side }.sumOf { it.points }
             assertEquals(points >= 65, end.callerSideWon)
         }

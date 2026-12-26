@@ -23,7 +23,8 @@ class GameSetupTest {
     fun `by default the first trick is blind only when the two is called at 70 or more`() {
         assertTrue(setup(calledRank = Rank.TWO, calledSuit = null, target = 70).isFirstTrickBlind)
         assertFalse(setup(calledRank = Rank.TWO, target = 69).isFirstTrickBlind)
-        assertFalse(setup(calledRank = Rank.FOUR, target = 70).isFirstTrickBlind)
+        val anyRaise = CLOCKWISE.copy(raiseOnlyOnTwo = false)
+        assertFalse(setup(calledRank = Rank.FOUR, target = 70, rules = anyRaise).isFirstTrickBlind)
     }
 
     @Test
@@ -40,6 +41,12 @@ class GameSetupTest {
     fun `the suit must be missing exactly when the first trick is blind`() {
         assertFailsWith<IllegalArgumentException> { setup(calledSuit = null) }
         assertFailsWith<IllegalArgumentException> { setup(calledRank = Rank.TWO, target = 70) }
+    }
+
+    @Test
+    fun `by default only the two can be called with a raised target`() {
+        assertFailsWith<IllegalArgumentException> { setup(calledRank = Rank.FOUR, target = 62) }
+        assertEquals(62, setup(calledRank = Rank.TWO, target = 62).target)
     }
 
     @Test
