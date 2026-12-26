@@ -25,7 +25,14 @@ public data class GameRules(
     val trumpCountsInBlindTrick: Boolean = true,
     /** Whether the auction must go down to the two before the target can be raised. */
     val raiseOnlyOnTwo: Boolean = true,
-)
+) {
+    /** Whether, with this call, the first trick is played before the trump suit is declared. */
+    public fun isFirstTrickBlind(calledRank: Rank?, target: Int): Boolean = when (blindFirstTrick) {
+        BlindFirstTrick.NEVER -> false
+        BlindFirstTrick.HIGH_BID_ON_TWO -> calledRank == Rank.TWO && target >= blindMinTarget
+        BlindFirstTrick.ALWAYS -> true
+    }
+}
 
 /**
  * What is known before the first card is played.
@@ -46,11 +53,7 @@ public data class GameSetup(
     val rules: GameRules = GameRules(),
 ) {
     /** Whether the first trick is played before the trump suit is declared. */
-    val isFirstTrickBlind: Boolean = when (rules.blindFirstTrick) {
-        BlindFirstTrick.NEVER -> false
-        BlindFirstTrick.HIGH_BID_ON_TWO -> calledRank == Rank.TWO && target >= rules.blindMinTarget
-        BlindFirstTrick.ALWAYS -> true
-    }
+    val isFirstTrickBlind: Boolean = rules.isFirstTrickBlind(calledRank, target)
 
     init {
         require(players.size == PLAYER_COUNT) { "Exactly $PLAYER_COUNT players are needed" }

@@ -1,0 +1,8 @@
+<resources>
+    <color name="background">#0F1613</color>
+    <color name="icon_background">#1B4D3A</color>
+    <style name="Theme.TrovaIlSocio" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/background</item>
+        <item name="android:colorBackground">@color/background</item>
+    </style>
+</resources>
