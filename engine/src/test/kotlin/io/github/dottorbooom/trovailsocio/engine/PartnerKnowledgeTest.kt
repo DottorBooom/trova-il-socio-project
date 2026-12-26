@@ -3,6 +3,7 @@ package io.github.dottorbooom.trovailsocio.engine
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -98,5 +99,30 @@ class PartnerKnowledgeTest {
     private fun playOutKeeping(kept: Card, others: List<Card>): Game {
         assertFalse(kept in others)
         return others.fold(Game.start(setup())) { game, card -> game.play(card) }
+    }
+
+    @Test
+    fun `I can rule myself out without entering my hand`() {
+        val ruledOut = Game.start(setup(me = 1).copy(iDontHaveCalledCard = true))
+        assertEquals(setOf(0, 2, 3, 4), ruledOut.partnerKnowledge.possibleHolders)
+        assertEquals(setOf(0, 1, 2, 3, 4), Game.start(setup(me = 1)).partnerKnowledge.possibleHolders)
+        // A caller who does not have the called card is not alone.
+        val caller = Game.start(setup(me = 0).copy(iDontHaveCalledCard = true))
+        assertEquals(setOf(1, 2, 3, 4), caller.partnerKnowledge.possibleHolders)
+    }
+
+    @Test
+    fun `ruling myself out excludes the twos I play in a blind trick until the declaration proves otherwise`() {
+        val blind = Game.start(blindSetup(me = 2).copy(iDontHaveCalledCard = true)).playAll("4D AD 2S 3D 7S")
+        assertEquals(setOf(0, 1, 3, 4), blind.partnerKnowledge.possibleHolders)
+        assertEquals(0.0, PartnerEstimator().estimate(blind).holderProbabilities[2])
+        assertEquals(2, blind.declareSuit(Suit.SPADE).partnerKnowledge.partner)
+    }
+
+    @Test
+    fun `only a user without a hand can rule themselves out`() {
+        assertFailsWith<IllegalArgumentException> { setup().copy(iDontHaveCalledCard = true) }
+        val hand = cards("4D 5D 6D 7D JD HD KD AD").toSet()
+        assertFailsWith<IllegalArgumentException> { setup(me = 1, myHand = hand).copy(iDontHaveCalledCard = true) }
     }
 }

@@ -17,6 +17,7 @@ public object GameCodec {
         properties["target"] = setup.target.toString()
         setup.me?.let { properties["me"] = it.toString() }
         setup.myHand?.let { hand -> properties["hand"] = hand.joinToString(" ") { it.index.toString() } }
+        if (setup.iDontHaveCalledCard) properties["me.ruledOut"] = "true"
         properties["rules.direction"] = setup.rules.direction.name
         properties["rules.blindFirstTrick"] = setup.rules.blindFirstTrick.name
         properties["rules.blindMinTarget"] = setup.rules.blindMinTarget.toString()
@@ -47,6 +48,7 @@ public object GameCodec {
                 trumpCountsInBlindTrick = required("rules.trumpCountsInBlindTrick").toBooleanStrict(),
                 raiseOnlyOnTwo = required("rules.raiseOnlyOnTwo").toBooleanStrict(),
             ),
+            iDontHaveCalledCard = optional("me.ruledOut")?.toBooleanStrict() ?: false,
         )
         return Game.restore(setup, words(required("events")).map(::decodeEvent))
     }

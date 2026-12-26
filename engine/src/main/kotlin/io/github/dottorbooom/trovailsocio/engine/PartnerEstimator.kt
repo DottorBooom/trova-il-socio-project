@@ -59,7 +59,7 @@ public class PartnerEstimator(
     /** Extends the cached public steps to cover all the plays of [game], dropping those undone. */
     private fun updateSteps(game: Game, trump: Suit, policy: PlayPolicy) {
         val plays = game.plays
-        val publicSetup = game.setup.copy(me = null, myHand = null)
+        val publicSetup = game.setup.copy(me = null, myHand = null, iDontHaveCalledCard = false)
         if (cachedFor != publicSetup to trump) steps.clear()
         cachedFor = publicSetup to trump
         val reusable = steps.zip(plays).takeWhile { (step, play) -> step.play == play }.size
@@ -91,13 +91,14 @@ public class PartnerEstimator(
      */
     private fun estimateBeforeDeclaration(game: Game): PartnerEstimate {
         val setup = game.setup
-        val prior = prior(setup, setup.myHand != null)
+        val prior = prior(setup)
         val slots = freeSlots(setup, game.plays, setup.myHand != null)
         val weights = DoubleArray(PLAYER_COUNT)
         for (suit in Suit.entries) {
             val card = Card(setup.calledRank, suit)
             val seenAt = game.plays.find { it.card == card }?.player
                 ?: setup.me.takeIf { setup.myHand.orEmpty().contains(card) }
+            if (setup.iDontHaveCalledCard && seenAt == setup.me) continue
             for (seat in 0 until PLAYER_COUNT) {
                 val share = when (seenAt) {
                     null -> slots[seat].toDouble() / slots.sum()
@@ -114,7 +115,8 @@ public class PartnerEstimator(
         if (seat == setup.caller) config.callerAlonePrior else (1 - config.callerAlonePrior) / (PLAYER_COUNT - 1)
 
     /** The initial probabilities, equal for all the candidates but the caller. */
-    private fun prior(setup: GameSetup, excludesMe: Boolean): DoubleArray {
+    private fun prior(setup: GameSetup): DoubleArray {
+        val excludesMe = setup.myHand != null || setup.iDontHaveCalledCard
         val candidates = (0 until PLAYER_COUNT).filter { it != setup.caller && !(excludesMe && it == setup.me) }
         return DoubleArray(PLAYER_COUNT) { seat ->
             when {
@@ -136,7 +138,7 @@ public class PartnerEstimator(
         private val called = bit(calledCard.index)
         private val knownSeat = if (myHand == null) -1 else checkNotNull(setup.me)
         private val slots = freeSlots(setup, steps.map { it.play }, myHand != null)
-        private val prior = prior(setup, myHand != null)
+        private val prior = prior(setup)
         private val knownCards = LongArray(PLAYER_COUNT)
         private val hiddenCards: IntArray
 

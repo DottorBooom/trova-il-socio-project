@@ -35,6 +35,14 @@ class PartnerEstimatorTest {
     }
 
     @Test
+    fun `ruling myself out leaves the chance of a caller playing alone as it was`() {
+        val ruledOut = PartnerEstimator().estimate(Game.start(setup(me = 1).copy(iDontHaveCalledCard = true)))
+        assertProbabilities(listOf(0.05, 0.0, 0.95 / 3, 0.95 / 3, 0.95 / 3), ruledOut)
+        val caller = PartnerEstimator().estimate(Game.start(setup(me = 0).copy(iDontHaveCalledCard = true)))
+        assertProbabilities(listOf(0.0, 0.25, 0.25, 0.25, 0.25), caller)
+    }
+
+    @Test
     fun `playing the called card gives certainty`() {
         val game = Game.start(setup()).playAll("4D KD 3C")
         assertProbabilities(listOf(0.0, 0.0, 1.0, 0.0, 0.0), PartnerEstimator(fast).estimate(game))
@@ -85,7 +93,7 @@ class PartnerEstimatorTest {
 
     @Test
     fun `random plays say nothing beyond how many cards are left`() {
-        val config = fast.copy(policy = fast.policy.copy(epsilon = 1.0))
+        val config = fast.copy(policy = fast.policy.copy(epsilonPerCard = 1.0, epsilonCap = 1.0))
         val game = twoLoadsForCaller.playAll("6S 7S")
         // Seats 0 and 1 have five cards left, the others six.
         val weights = listOf(0.05 * 5, 0.2375 * 5, 0.2375 * 6, 0.2375 * 6, 0.2375 * 6)

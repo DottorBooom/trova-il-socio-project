@@ -61,28 +61,28 @@ class RegressionExampleGameTest {
         assertPercentages(
             """
             31.7 31.7 31.7 5.0
-            34.0 34.0 26.7 5.4
-            35.2 31.8 27.5 5.6
-            35.3 31.8 27.3 5.6
-            35.2 31.9 27.4 5.6
-            35.2 31.9 27.6 5.2
-            28.8 35.2 30.3 5.7
-            28.8 35.1 30.3 5.8
-            28.9 35.4 30.5 5.2
-            29.9 37.0 27.7 5.4
-            11.7 75.3 10.9 2.1
-            12.1 76.0 11.1 0.9
-            12.6 79.3 7.1 0.9
-            17.9 70.7 10.2 1.3
-            9.7 78.3 10.6 1.4
-            9.8 78.1 10.7 1.4
-            5.7 81.5 11.4 1.5
-            5.7 81.5 11.4 1.5
-            5.8 82.4 11.2 0.6
-            6.0 83.8 9.6 0.7
-            5.5 84.1 9.8 0.7
-            5.3 84.2 10.2 0.2
-            5.1 92.7 2.0 0.2
+            31.4 31.5 32.1 5.0
+            30.8 32.7 31.5 4.9
+            32.3 32.2 30.8 4.7
+            32.4 32.2 30.7 4.7
+            32.2 32.2 30.9 4.8
+            32.3 32.0 31.0 4.7
+            32.3 32.1 30.8 4.8
+            31.8 31.5 30.4 6.3
+            33.5 32.9 27.2 6.5
+            14.7 70.3 12.1 2.9
+            15.2 69.8 12.3 2.7
+            15.6 70.8 10.9 2.7
+            14.9 72.3 10.2 2.6
+            10.5 76.7 10.2 2.6
+            10.5 76.6 10.3 2.6
+            9.2 77.6 10.5 2.7
+            9.3 77.6 10.5 2.7
+            9.1 77.9 10.1 2.9
+            9.1 78.9 9.1 2.9
+            12.0 72.1 12.1 3.8
+            12.7 71.8 12.7 2.9
+            12.4 79.2 5.7 2.7
             0.0 100.0 0.0 0.0
             """,
             moments(setup()).map(estimator::estimate),
@@ -95,28 +95,28 @@ class RegressionExampleGameTest {
         assertPercentages(
             """
             23.8 23.8 23.8 5.0
-            24.9 24.9 19.9 5.3
-            25.4 23.4 20.3 5.4
-            25.6 23.4 20.2 5.3
-            27.4 24.7 21.6 5.7
-            27.3 25.1 21.8 5.4
-            22.0 26.7 23.4 5.8
-            22.5 27.5 23.9 6.0
-            22.8 27.6 23.9 5.4
-            23.7 28.5 21.4 5.6
-            10.7 67.2 9.8 2.5
-            10.9 68.0 10.0 1.1
-            11.5 70.5 6.4 1.1
-            15.4 60.5 8.6 1.5
-            8.4 65.7 9.1 1.6
-            9.8 76.0 10.7 1.9
-            5.7 79.4 11.3 1.9
-            5.7 79.8 11.3 1.9
-            5.7 80.7 11.4 0.8
-            5.8 82.6 9.3 0.9
-            5.8 82.1 9.9 0.9
-            5.9 82.2 10.3 0.2
-            5.8 90.7 2.0 0.2
+            23.6 23.6 24.2 5.0
+            23.2 24.9 23.8 4.9
+            24.6 24.4 23.5 4.8
+            26.0 25.7 24.6 5.1
+            25.8 25.9 24.8 5.1
+            26.0 25.6 24.9 5.1
+            25.7 25.3 24.5 5.0
+            25.3 24.8 24.1 6.7
+            26.4 25.7 21.4 6.9
+            13.1 62.5 10.8 3.4
+            13.4 62.1 10.9 3.2
+            13.9 62.6 9.6 3.3
+            13.2 64.7 9.0 3.1
+            9.4 68.1 9.0 3.2
+            10.4 73.4 10.1 3.5
+            9.3 74.2 10.4 3.6
+            9.2 74.0 10.4 3.6
+            9.0 74.2 10.1 3.7
+            8.9 75.1 8.8 3.9
+            11.8 67.5 11.5 4.9
+            12.7 66.8 12.3 3.9
+            12.3 74.1 5.4 3.8
             0.0 100.0 0.0 0.0
             """,
             moments(setup(me = null, hand = null)).map(estimator::estimate),
@@ -166,19 +166,10 @@ class RegressionExampleGameTest {
 
         fun percentOf(card: String, role: Role) = 100 * chances(context, hand, role).getValue(card(card))
 
-        assertEquals(2.8, percentOf("AD", Role.DEFENDER), 0.051)
-        assertEquals(35.5, percentOf("AD", Role.OPEN_PARTNER), 0.051)
-        assertEquals(6.3, percentOf("AD", Role.COVERT_PARTNER), 0.051)
-        assertEquals(12.7, percentOf("4C", Role.DEFENDER), 0.051)
-    }
-
-    /** A known weakness: leading the called ace at once is judged likelier than leading low. */
-    @Test
-    fun `baseline for an open partner leading the first card`() {
-        val prior = doubleArrayOf(0.2375, 0.2375, 0.2375, 0.2375, 0.05)
-        val context = policy.context(dario, trick = emptyList(), trickIndex = 0, played = 0L, belief = prior)
-        val chances = chances(context, "AC 4C AD 7D 5S 4S KB 2B", Role.OPEN_PARTNER)
-
-        assertTrue(chances.getValue(card("AC")) > chances.getValue(card("2B")))
+        assertEquals(3.0, percentOf("AD", Role.DEFENDER), 0.051)
+        assertEquals(38.1, percentOf("AD", Role.OPEN_PARTNER), 0.051)
+        assertEquals(7.0, percentOf("AD", Role.COVERT_PARTNER), 0.051)
+        // Low trumps are not thrown away for nothing.
+        assertEquals(4.8, percentOf("4C", Role.DEFENDER), 0.051)
     }
 }

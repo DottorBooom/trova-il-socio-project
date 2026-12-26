@@ -23,12 +23,16 @@ public val Game.partnerKnowledge: PartnerKnowledge
     }
 
 private fun Game.possibleHolders(card: Card): List<Int> {
-    plays.find { it.card == card }?.let { return listOf(it.player) }
+    plays.find { it.card == card }?.let { play ->
+        // Before the declaration, a card of the user's that they say is not the called one.
+        val isRuledOut = trump == null && setup.iDontHaveCalledCard && play.player == setup.me
+        return if (isRuledOut) emptyList() else listOf(play.player)
+    }
     val myHand = setup.myHand
     if (myHand != null && card in myHand) return listOfNotNull(setup.me)
     return setup.players.indices.filter { seat ->
         val hasCardsLeft = plays.count { it.player == seat } < HAND_SIZE
-        val isExcludedByMyHand = myHand != null && seat == setup.me
-        hasCardsLeft && !isExcludedByMyHand
+        val isMeWithoutIt = seat == setup.me && (myHand != null || setup.iDontHaveCalledCard)
+        hasCardsLeft && !isMeWithoutIt
     }
 }

@@ -5,8 +5,25 @@ import kotlin.math.abs
 /** What a play did to the trick. Without a leader to refer to, the player was leading. */
 public enum class PlayEffect { LEADS, TAKES_FROM_CALLER, TAKES_FROM_OTHER, LEAVES_TO_CALLER, LEAVES_TO_OTHER }
 
-/** How much one play moved the probability that a given player is the partner. */
-public data class Shift(val playIndex: Int, val play: Play, val effect: PlayEffect, val isLastToPlay: Boolean, val delta: Double)
+/** Whether a play is evidence to be weighed, or settles who has the called card. */
+public enum class ShiftKind { EVIDENCE, CERTAINTY }
+
+/**
+ * How much one play moved the probability that a given player is the partner.
+ *
+ * [delta] is the sum of [slotDelta], due only to the player having one card less in which the
+ * called one may hide, and of [infoDelta], due to what the choice of the card suggests.
+ */
+public data class Shift(
+    val playIndex: Int,
+    val play: Play,
+    val effect: PlayEffect,
+    val isLastToPlay: Boolean,
+    val delta: Double,
+    val slotDelta: Double,
+    val infoDelta: Double,
+    val kind: ShiftKind,
+)
 
 /** The estimate after each play of a game, computing only what is not known yet. */
 public class EstimateTimeline(private val estimator: PartnerEstimator) {
@@ -33,27 +50,54 @@ private fun Game.after(playCount: Int): Game {
     return Game.restore(setup, events)
 }
 
-/** The plays that moved the most the probability of [seat], given the [timeline] of this game. */
-public fun Game.biggestShifts(timeline: List<PartnerEstimate>, seat: Int, limit: Int = 3, minimum: Double = 0.01): List<Shift> =
-    plays.indices
-        .map { index ->
-            val delta = timeline[index + 1].holderProbabilities[seat] - timeline[index].holderProbabilities[seat]
-            shift(index, delta)
-        }
-        .filter { abs(it.delta) >= minimum }
-        .sortedByDescending { abs(it.delta) }
+/**
+ * The plays that say the most about [seat], given the [timeline] of this game: first the one that
+ * settles the matter, if any, then those with an [Shift.infoDelta] of at least [minimum].
+ */
+public fun Game.biggestShifts(timeline: List<PartnerEstimate>, seat: Int, limit: Int = 3, minimum: Double = 0.015): List<Shift> =
+    shifts(timeline, seat)
+        .filter { abs(it.infoDelta) >= minimum }
+        .sortedWith(compareByDescending<Shift> { it.kind }.thenByDescending { abs(it.infoDelta) })
         .take(limit)
 
-private fun Game.shift(playIndex: Int, delta: Double): Shift {
-    val trick = tricks[playIndex / PLAYER_COUNT]
-    val position = playIndex % PLAYER_COUNT
+/** The effect of every play on the probability of [seat]. */
+public fun Game.shifts(timeline: List<PartnerEstimate>, seat: Int): List<Shift> = plays.indices.map { index ->
+    val before = timeline[index].holderProbabilities
+    val after = timeline[index + 1].holderProbabilities
+    val isSettled = after.max() == 1.0 && before.max() < 1.0
+    val bySlots = if (isSettled) before[seat] else afterLosingCard(before, index)[seat]
+    val trick = tricks[index / PLAYER_COUNT]
+    val position = index % PLAYER_COUNT
+    Shift(
+        playIndex = index,
+        play = trick.plays[position],
+        effect = effect(trick, position),
+        isLastToPlay = position == PLAYER_COUNT - 1,
+        delta = after[seat] - before[seat],
+        slotDelta = bySlots - before[seat],
+        infoDelta = after[seat] - bySlots,
+        kind = if (isSettled) ShiftKind.CERTAINTY else ShiftKind.EVIDENCE,
+    )
+}
+
+/** What [before] becomes if all that matters is that who made the play has one unknown card less. */
+private fun Game.afterLosingCard(before: List<Double>, playIndex: Int): List<Double> {
+    val player = plays[playIndex].player
+    // The cards of a known hand are not places where the called one may hide.
+    if (setup.myHand != null && player == setup.me) return before
+    val cards = HAND_SIZE - plays.take(playIndex).count { it.player == player }
+    val weights = before.mapIndexed { seat, p -> if (seat == player) p * (cards - 1) / cards else p }
+    val total = weights.sum()
+    return if (total > 0) weights.map { it / total } else before
+}
+
+private fun Game.effect(trick: Trick, position: Int): PlayEffect {
     val leader = winningPlay(trick.plays.take(position), trump)
     val takes = winningPlay(trick.plays.take(position + 1), trump) == trick.plays[position]
     val isCallerLeading = leader?.player == setup.caller
-    val effect = when {
+    return when {
         leader == null -> PlayEffect.LEADS
         takes -> if (isCallerLeading) PlayEffect.TAKES_FROM_CALLER else PlayEffect.TAKES_FROM_OTHER
         else -> if (isCallerLeading) PlayEffect.LEAVES_TO_CALLER else PlayEffect.LEAVES_TO_OTHER
     }
-    return Shift(playIndex, trick.plays[position], effect, position == PLAYER_COUNT - 1, delta)
 }

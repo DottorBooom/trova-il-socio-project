@@ -40,6 +40,9 @@ public data class GameRules(
  * [players] are listed clockwise around the table, as seen from above; players are then identified
  * by their index in this list. [me] is null for a pure observer and [myHand] is null when the user
  * did not enter it. [calledSuit] must be null exactly when the first trick is blind.
+ *
+ * With [iDontHaveCalledCard] the user, without entering a hand, rules themselves out as the holder
+ * of the called card.
  */
 public data class GameSetup(
     val players: List<String>,
@@ -51,6 +54,7 @@ public data class GameSetup(
     val me: Int? = null,
     val myHand: Set<Card>? = null,
     val rules: GameRules = GameRules(),
+    val iDontHaveCalledCard: Boolean = false,
 ) {
     /** Whether the first trick is played before the trump suit is declared. */
     val isFirstTrickBlind: Boolean = rules.isFirstTrickBlind(calledRank, target)
@@ -65,6 +69,7 @@ public data class GameSetup(
             "The target can be raised only when the two is called"
         }
         require(myHand == null || me != null) { "An observer has no hand" }
+        require(!iDontHaveCalledCard || (me != null && myHand == null)) { "Only a user without a hand can rule themselves out" }
         require(myHand == null || myHand.size == HAND_SIZE) { "A hand has $HAND_SIZE cards" }
         require((calledSuit == null) == isFirstTrickBlind) {
             "The suit must be left undeclared if, and only if, the first trick is blind"

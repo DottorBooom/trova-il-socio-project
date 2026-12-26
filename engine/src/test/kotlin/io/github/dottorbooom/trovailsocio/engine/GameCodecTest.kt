@@ -31,6 +31,16 @@ class GameCodecTest {
     }
 
     @Test
+    fun `ruling myself out is saved, and older saves without it still open`() {
+        val game = Game.start(setup(me = 1).copy(iDontHaveCalledCard = true)).playAll("4D KD")
+        val saved = GameCodec.encode(game)
+        assertEquals(game, GameCodec.decode(saved))
+        val older = saved.lines().filterNot { it.startsWith("me.ruledOut") }.joinToString("\n")
+        assertNotEquals(saved, older)
+        assertEquals(false, GameCodec.decode(older).setup.iDontHaveCalledCard)
+    }
+
+    @Test
     fun `damaged saves are rejected`() {
         val saved = GameCodec.encode(Game.start(setup()).playAll("4D KD"))
         val damages = listOf("caller=0" to "caller=9", "events=card" to "events=cart", "card\\:" to "card\\:99")
