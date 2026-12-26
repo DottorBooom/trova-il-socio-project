@@ -8,7 +8,11 @@ import kotlin.math.ln
 import kotlin.random.Random
 import kotlin.random.asJavaRandom
 
-internal enum class BotKind { SCORING, RULES }
+/** [SCORING] and [RULES] were looked at while tuning the estimate; the others were not. */
+internal enum class BotKind { SCORING, RULES, HOLDOUT, DELAYED_REVEAL, RANDOM }
+
+/** Whether callers call a card of their own as seldom as they naturally do, always or never. */
+internal enum class Cohort { NATURAL, ALONE, WITH_PARTNER }
 
 /** What the estimator said at the end of a trick, and what was true. */
 internal class Observation(val trick: Int, val holder: Int, val estimate: PartnerEstimate, val candidates: Int) {
@@ -22,11 +26,12 @@ internal class SimulatedGame(val isCallerAlone: Boolean, val asObserver: List<Ob
 private class Auction(val caller: Int, val called: Card, val target: Int)
 
 /** The strongest single suit wins the auction; the called card is one of the best missing there. */
-private fun auction(hands: List<Set<Card>>, random: Random): Auction {
+private fun auction(hands: List<Set<Card>>, random: Random, cohort: Cohort): Auction {
     fun strength(cards: List<Card>) = cards.sumOf { 3.0 + it.points * 0.3 + it.rank.ordinal * 0.3 }
     val options = hands.flatMapIndexed { seat, hand -> hand.groupBy { it.suit }.map { (suit, cards) -> Triple(seat, suit, cards) } }
     val (caller, suit, cards) = options.maxBy { strength(it.third) }
-    if (random.nextDouble() < 0.05) return Auction(caller, cards.random(random), DEFAULT_TARGET)
+    val isAlone = random.nextDouble() < 0.05
+    if (if (cohort == Cohort.NATURAL) isAlone else cohort == Cohort.ALONE) return Auction(caller, cards.random(random), DEFAULT_TARGET)
     val missing = Rank.entries.reversed().map { Card(it, suit) } - cards.toSet()
     // Bids push the called card down: each step is a coin toss.
     var index = 0
@@ -59,10 +64,28 @@ private fun randomBotConfig(random: Random): BotConfig {
     )
 }
 
-internal fun simulateGame(seed: Int, kind: BotKind, config: EstimatorConfig): SimulatedGame {
+/** The table before the first card, and who sits there. */
+internal class Seating(val setup: GameSetup, val called: Card, val hands: List<Set<Card>>, val bots: List<Bot>, val random: Random) {
+    val holder: Int = hands.indexOfFirst { called in it }
+
+    /** Every moment of the game, from the start to the end. */
+    fun play(): Sequence<Game> = generateSequence(Game.start(setup)) { game ->
+        when (game.phase) {
+            GamePhase.FINISHED -> null
+            GamePhase.AWAITING_SUIT -> game.declareSuit(called.suit)
+            GamePhase.PLAYING -> {
+                val seat = game.currentPlayer!!
+                val hand = hands[seat] - game.plays.map { it.card }.toSet()
+                game.play(bots[seat].choose(game, hand.toList()))
+            }
+        }
+    }
+}
+
+internal fun seat(seed: Int, kind: BotKind, cohort: Cohort = Cohort.NATURAL): Seating {
     val random = Random(seed)
     val hands = deal(random)
-    val auction = auction(hands, random)
+    val auction = auction(hands, random, cohort)
     val holder = hands.indexOfFirst { auction.called in it }
     val blind = auction.called.rank == Rank.TWO && auction.target >= 70
     val setup = GameSetup(
@@ -78,35 +101,37 @@ internal fun simulateGame(seed: Int, kind: BotKind, config: EstimatorConfig): Si
         when (kind) {
             BotKind.SCORING -> ScoringBot(randomBotConfig(random), role, seat, random)
             BotKind.RULES -> RuleBot(role, seat, random)
+            BotKind.HOLDOUT -> HoldoutBot(role, seat, random)
+            BotKind.DELAYED_REVEAL ->
+                if (seat == holder && seat != auction.caller) DelayedRevealPartnerBot(seat, random) else HoldoutBot(role, seat, random)
+            BotKind.RANDOM -> RandomBot(random)
         }
     }
+    return Seating(setup, auction.called, hands, bots, random)
+}
 
-    val me = (0 until PLAYER_COUNT).filter { it != auction.caller && it != holder }.random(random)
-    val mySetup = setup.copy(me = me, myHand = hands[me])
+internal fun simulateGame(seed: Int, kind: BotKind, config: EstimatorConfig, cohort: Cohort = Cohort.NATURAL): SimulatedGame {
+    val seating = seat(seed, kind, cohort)
+    val setup = seating.setup
+    val holder = seating.holder
+    val me = (0 until PLAYER_COUNT).filter { it != setup.caller && it != holder }.random(seating.random)
+    val mySetup = setup.copy(me = me, myHand = seating.hands[me])
     val estimator = PartnerEstimator(config, seed.toLong())
     val asObserver = mutableListOf<Observation>()
     val asPlayer = mutableListOf<Observation>()
-    var game = Game.start(setup)
-    while (game.phase != GamePhase.FINISHED) {
-        if (game.phase == GamePhase.AWAITING_SUIT) {
-            game = game.declareSuit(auction.called.suit)
-        } else {
-            val seat = game.currentPlayer!!
-            val hand = hands[seat] - game.plays.map { it.card }.toSet()
-            game = game.play(bots[seat].choose(game, hand.toList()))
-        }
-        if (game.currentTrick == null && game.phase != GamePhase.AWAITING_SUIT) {
+    for (game in seating.play()) {
+        if (game.plays.isNotEmpty() && game.currentTrick == null && game.phase != GamePhase.AWAITING_SUIT) {
             val trick = game.completedTricks.size
             asObserver += Observation(trick, holder, estimator.estimate(game), candidates = 4)
             asPlayer += Observation(trick, holder, estimator.estimate(Game.restore(mySetup, game.events)), candidates = 3)
         }
     }
-    return SimulatedGame(holder == auction.caller, asObserver, asPlayer)
+    return SimulatedGame(holder == setup.caller, asObserver, asPlayer)
 }
 
-internal fun simulate(seeds: IntRange, kind: BotKind, config: EstimatorConfig): List<SimulatedGame> {
+internal fun simulate(seeds: IntRange, kind: BotKind, config: EstimatorConfig, cohort: Cohort = Cohort.NATURAL): List<SimulatedGame> {
     val games = arrayOfNulls<SimulatedGame>(seeds.count())
-    IntStream.range(0, games.size).parallel().forEach { games[it] = simulateGame(seeds.first + it, kind, config) }
+    IntStream.range(0, games.size).parallel().forEach { games[it] = simulateGame(seeds.first + it, kind, config, cohort) }
     return games.map { it!! }
 }
 
@@ -153,7 +178,7 @@ internal fun main(args: Array<String>) {
     val samples = args.getOrNull(2)?.toInt() ?: 500
     val base = args.getOrNull(3)?.let { path -> File(path).reader().use(EstimatorConfig::load) } ?: EstimatorConfig.DEFAULT
     val config = base.copy(shownSamples = samples, publicSamples = samples, minEffectiveSamples = 50)
-    for (kind in BotKind.entries) {
+    for (kind in listOf(BotKind.SCORING, BotKind.RULES)) {
         val start = System.nanoTime()
         val games = simulate(firstSeed until firstSeed + count, kind, config)
         val (alone, withPartner) = games.partition { it.isCallerAlone }

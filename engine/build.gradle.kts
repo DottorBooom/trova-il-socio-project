@@ -44,3 +44,5 @@ fun registerTool(name: String, mainClassName: String, about: String) =
 
 registerTool("simulate", "SimulationKt", "Measures how often the estimate finds the partner in bot games.")
 registerTool("benchmark", "BenchmarkKt", "Measures the time and the noise of the estimate.")
+registerTool("recordEstimates", "Record", "Writes the estimates of bot games to a file.")
+registerTool("evaluateEstimates", "Evaluate", "Compares recorded versions of the estimate on the same games.")
