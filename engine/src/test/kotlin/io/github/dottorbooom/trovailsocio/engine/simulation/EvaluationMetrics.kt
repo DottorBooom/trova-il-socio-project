@@ -38,6 +38,20 @@ private fun mean(value: (Forecast) -> Double): Metric = { forecasts, weight ->
 
 internal val LOG_LOSS: Metric = mean { it.loss }
 
+/**
+ * The log loss on who the partner is, in games that have one, leaving out the chance of the caller
+ * being alone. With [LOG_LOSS_ALONE] it splits [LOG_LOSS] into two separate questions.
+ */
+internal val LOG_LOSS_PARTNER: Metric = { forecasts, weight ->
+    mean { -ln((it.chances[it.holder] / (1 - it.chances[it.caller])).coerceAtLeast(1e-6)) }(forecasts.filter { !it.isAlone }, weight)
+}
+
+/** The log loss on whether the caller is alone, all other players counting as one. */
+internal val LOG_LOSS_ALONE: Metric = mean {
+    val alone = it.chances[it.caller]
+    -ln((if (it.isAlone) alone else 1 - alone).coerceAtLeast(1e-6))
+}
+
 /** The sum of squared errors over all the players. */
 internal val BRIER: Metric = mean { it.brier }
 

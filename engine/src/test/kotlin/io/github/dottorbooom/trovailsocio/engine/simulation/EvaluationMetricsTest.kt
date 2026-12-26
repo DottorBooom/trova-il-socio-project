@@ -27,8 +27,17 @@ class EvaluationMetricsTest {
     }
 
     @Test
+    fun `the loss splits into who the partner is and whether there is one`() {
+        // Without the caller the chances of 0.6 and 0.3 become 2/3 and 1/3. The lone caller does not count.
+        assertEquals(-(ln(2 / 3.0) + ln(1 / 3.0)) / 2, LOG_LOSS_PARTNER(listOf(right, wrong, alone), once), 1e-12)
+        assertEquals(-(2 * ln(0.9) + ln(0.2)) / 3, LOG_LOSS_ALONE(listOf(right, wrong, alone), once), 1e-12)
+        val all = listOf(right, wrong, alone)
+        assertEquals(LOG_LOSS(all, once), LOG_LOSS_ALONE(all, once) + LOG_LOSS_PARTNER(all, once) * 2 / 3, 1e-12)
+    }
+
+    @Test
     fun `weights count as repetitions`() {
-        for (metric in listOf(LOG_LOSS, BRIER, TOP_1, BRIER_ALONE, AUC_ALONE, calibrationError(EVERY_PLAYER))) {
+        for (metric in listOf(LOG_LOSS, LOG_LOSS_PARTNER, LOG_LOSS_ALONE, BRIER, TOP_1, BRIER_ALONE, AUC_ALONE, calibrationError(EVERY_PLAYER))) {
             val weighted = metric(listOf(right, wrong, alone)) { if (it === wrong) 3 else 1 }
             assertEquals(metric(listOf(right, wrong, wrong, wrong, alone), once), weighted, 1e-12)
         }

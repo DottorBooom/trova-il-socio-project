@@ -10,15 +10,17 @@ private class Row(val kind: BotKind, val cohort: Cohort, val view: String, val f
 
 /**
  * Writes the estimates of simulated games to a file, to be compared by [Evaluate].
- * Arguments: file, kind of bots, cohort, number of games, first seed, samples per hypothesis.
+ * Arguments: file, kind of bots, cohort, number of games, first seed, samples per hypothesis and,
+ * to try other settings, a file like estimator.properties.
  */
 internal object Record {
     @JvmStatic
     fun main(args: Array<String>) {
         val (path, kindName, cohortName) = args
-        val (count, firstSeed, samples) = args.drop(3).map(String::toInt)
+        val (count, firstSeed, samples) = args.slice(3..5).map(String::toInt)
         val kind = BotKind.valueOf(kindName)
-        val config = EstimatorConfig.DEFAULT.copy(shownSamples = samples, publicSamples = samples)
+        val settings = args.getOrNull(6)?.let { File(it).reader().use(EstimatorConfig::load) } ?: EstimatorConfig.DEFAULT
+        val config = settings.copy(shownSamples = samples, publicSamples = samples)
         val games = simulate(firstSeed until firstSeed + count, kind, config, Cohort.valueOf(cohortName))
         File(path).printWriter().use { out ->
             games.forEachIndexed { index, game ->
@@ -46,6 +48,8 @@ private fun read(path: String): List<Row> = File(path).readLines().map { line ->
 internal object Evaluate {
     private val METRICS = listOf(
         "Log loss" to LOG_LOSS,
+        "Log loss, partner only" to LOG_LOSS_PARTNER,
+        "Log loss, alone or not" to LOG_LOSS_ALONE,
         "Top-1" to TOP_1,
         "Brier" to BRIER,
         "ECE, every player" to calibrationError(EVERY_PLAYER),
