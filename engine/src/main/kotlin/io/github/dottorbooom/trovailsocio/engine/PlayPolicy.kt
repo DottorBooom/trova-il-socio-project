@@ -32,12 +32,8 @@ internal class PlayContext(
     /** Card winning the trick, or -1 when leading. */
     val bestCard: Int,
     val tablePoints: Int,
-    /** How many cards are in the hands of the other players. */
-    val unseenCount: Int,
-    /** Points of the cards not played yet, those of this player included. */
-    val pointsLeft: Int,
-    /** How many players come after this one. */
-    val laterCount: Int,
+    /** Points the players still to play are expected to add. */
+    val expectedPoints: Double,
     /** For each number of unseen cards able to beat a card, the chance that it holds until the end. */
     val holdChance: DoubleArray,
     /** What giving up each card costs in this trick. */
@@ -52,12 +48,6 @@ internal class RoleView(
     val leaderAffinity: Double,
     /** The average affinity of the players still to play. */
     val laterAffinity: Double,
-    /**
-     * How many average cards' worth of points the players still to play add, all together, when the
-     * trick is sure to go to the current leader, or to this player.
-     */
-    val loadForLeader: Double,
-    val loadForMe: Double,
     /** Extra cost of the called card, which reveals who plays it. */
     val revealCost: Double,
 )
@@ -103,8 +93,6 @@ internal class PlayPolicy(private val config: PolicyConfig, trump: Suit, private
         val later = (0 until PLAYER_COUNT).filter { seat -> seat != player && trick.none { it.player == seat } }
         val handSize = HAND_SIZE - trickIndex
         val unseen = DECK_SIZE - java.lang.Long.bitCount(played) - handSize
-        var pointsLeft = TOTAL_POINTS
-        forEachCard(played) { pointsLeft -= POINTS[it] }
         val progress = trickIndex / (HAND_SIZE - 1.0)
         val costScale = if (config.costDecay <= 0) 1.0 else (1 - progress).pow(config.costDecay)
         val bluff = bluff(progress, tablePoints)
@@ -112,9 +100,7 @@ internal class PlayPolicy(private val config: PolicyConfig, trump: Suit, private
             played = played,
             bestCard = leader?.card?.index ?: -1,
             tablePoints = tablePoints,
-            unseenCount = unseen,
-            pointsLeft = pointsLeft,
-            laterCount = later.size,
+            expectedPoints = later.size * config.expectedPointsPerPlayer,
             holdChance = DoubleArray(DECK_SIZE + 1) { count -> holdChance(count, unseen, handSize, later.size) },
             costs = DoubleArray(DECK_SIZE) { baseCosts[it] * costScale },
             views = Array(Role.entries.size) { role ->
@@ -151,16 +137,9 @@ internal class PlayPolicy(private val config: PolicyConfig, trump: Suit, private
         fun mine(other: Int) = if (role != Role.COVERT_PARTNER) affinity(player, other, partner) else {
             bluff * affinity(player, other, pose) + (1 - bluff) * affinity(player, other, partner)
         }
-        // Teammates of the winner give points to the trick, opponents do not.
-        fun load(winner: Int) = later.sumOf {
-            val friendship = (1 + affinity(winner, it, partner)) / 2
-            friendship * config.friendLoad + (1 - friendship) * config.enemyDump
-        }
         return RoleView(
             leaderAffinity = mine(leader),
             laterAffinity = if (later.isEmpty()) 0.0 else later.sumOf(::mine) / later.size,
-            loadForLeader = load(leader),
-            loadForMe = load(player),
             revealCost = revealCost * when (role) {
                 Role.OPEN_PARTNER -> config.revealOpenFactor
                 Role.COVERT_PARTNER -> 1.0
@@ -208,14 +187,12 @@ internal class PlayPolicy(private val config: PolicyConfig, trump: Suit, private
         val winningCards = if (best < 0) -1L else beaters[best]
         val view = context.views[role]
         val pointWeight = pointWeights[role]
-        var unseenPoints = context.pointsLeft
-        forEachCard(hand) { unseenPoints -= POINTS[it] }
         var total = 0.0
         var chosenValue = 0.0
         forEachCard(hand) { card ->
             val takes = winningCards and bit(card) != 0L
-            val points = context.tablePoints + POINTS[card]
-            var score = pointWeight * pointsMoved(context, view, takes, if (takes) card else best, unseen, points, unseenPoints)
+            val points = context.tablePoints + context.expectedPoints + POINTS[card]
+            var score = pointWeight * points * sideValue(context, view, takes, if (takes) card else best, unseen)
             score -= context.costs[card]
             if (card == calledCard) score -= view.revealCost
             val likelihood = exp(score / config.temperature)
@@ -226,26 +203,9 @@ internal class PlayPolicy(private val config: PolicyConfig, trump: Suit, private
         return (1 - random) * chosenValue / total + random / handSize
     }
 
-    /**
-     * The points this side can expect from the trick, negative if they go to the other side, once
-     * there are [points] on the table and [winner] is the winning card.
-     */
-    private fun pointsMoved(
-        context: PlayContext,
-        view: RoleView,
-        isMine: Boolean,
-        winner: Int,
-        unseen: Long,
-        points: Int,
-        unseenPoints: Int,
-    ): Double {
-        val winnerAffinity = if (isMine) 1.0 else view.leaderAffinity
-        if (context.laterCount == 0) return winnerAffinity * points
+    /** How good it is for this side, from -1 to 1, that [winner] is the winning card for now. */
+    private fun sideValue(context: PlayContext, view: RoleView, isMine: Boolean, winner: Int, unseen: Long): Double {
         val hold = context.holdChance[java.lang.Long.bitCount(beaters[winner] and unseen)]
-        val value = hold * winnerAffinity + (1 - hold) * view.laterAffinity
-        val load = if (isMine) view.loadForMe else view.loadForLeader
-        val averageCard = unseenPoints.toDouble() / context.unseenCount
-        val expected = averageCard * (hold * load + (1 - hold) * config.uncertainLoad * context.laterCount)
-        return value * (points + expected.coerceIn(0.0, unseenPoints.toDouble()))
+        return hold * (if (isMine) 1.0 else view.leaderAffinity) + (1 - hold) * view.laterAffinity
     }
 }
