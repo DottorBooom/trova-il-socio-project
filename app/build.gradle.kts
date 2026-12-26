@@ -5,6 +5,9 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+// Raising this and pushing to main publishes a new release.
+val appVersion = "1.0.0"
+
 android {
     namespace = "io.github.dottorbooom.trovailsocio"
     compileSdk {
@@ -16,8 +19,19 @@ android {
         applicationId = "io.github.dottorbooom.trovailsocio"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0.0"
+        // 1.2.3 becomes 10203: Android accepts an update only if this number grows.
+        versionCode = appVersion.split(".").fold(0) { code, part -> code * 100 + part.toInt() }
+        versionName = appVersion
+    }
+
+    signingConfigs {
+        // A fixed key kept in this private repository, so that every build can update the previous one.
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
     }
 
     buildTypes {
@@ -46,4 +60,10 @@ dependencies {
     implementation(libs.compose.material3)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
+}
+
+/** Used by the release workflow. */
+tasks.register("printVersion") {
+    val version = appVersion
+    doLast { println(version) }
 }

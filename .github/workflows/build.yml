@@ -1,0 +1,80 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Install the Android SDK packages
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-37.2" "build-tools;37.0.0" > /dev/null
+      - name: Test the engine
+        run: ./gradlew :engine:test
+
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Install the Android SDK packages
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-37.2" "build-tools;37.0.0" > /dev/null
+      - name: Build and check the APK
+        run: ./gradlew :app:lintRelease :app:assembleRelease
+      - name: Name the APK after its version
+        id: version
+        run: |
+          version=$(./gradlew --quiet :app:printVersion)
+          mv app/build/outputs/apk/release/app-release.apk "trova-il-socio-$version.apk"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: apk
+          path: trova-il-socio-*.apk
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+
+  release:
+    needs: [test, apk]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: v${{ needs.apk.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: apk
+      - name: Publish the release, unless this version is already out
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "$TAG is already published: raise appVersion in app/build.gradle.kts to release again."
+          else
+            gh release create "$TAG" trova-il-socio-*.apk --target "$GITHUB_SHA" --title "Trova il socio $TAG" \
+              --notes "Download the APK below on your phone and open it to install or update the app."
+          fi
