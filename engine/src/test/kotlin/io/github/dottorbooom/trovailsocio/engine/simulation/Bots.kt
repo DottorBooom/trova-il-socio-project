@@ -30,9 +30,9 @@ internal fun suspicion(game: Game, strength: Double): DoubleArray {
     return DoubleArray(PLAYER_COUNT) { if (it == caller) 0.05 else 0.95 * weights[it] / total }
 }
 
-/** Uses the same kind of scores as the estimator, but with its own parameters and beliefs. */
+/** Scores its cards with a model of its own; see [BotConfig]. */
 internal class ScoringBot(
-    private val config: PolicyConfig,
+    private val config: BotConfig,
     private val role: Role,
     private val seat: Int,
     private val random: Random,
@@ -43,7 +43,7 @@ internal class ScoringBot(
         // Before the declaration only the caller could know the trump: play as if it was any suit.
         val trump = game.trump ?: Suit.entries.random(random)
         val called = game.calledCard?.index ?: -1
-        val policy = PlayPolicy(config, trump, called, game.setup.caller)
+        val policy = BotPolicy(config, trump, called, game.setup.caller)
         val played = game.plays.fold(0L) { mask, play -> mask or bit(play.card.index) }
         val context = policy.context(
             seat, game.currentTrick?.plays.orEmpty(), game.completedTricks.size, played, suspicion(game, suspicionStrength),

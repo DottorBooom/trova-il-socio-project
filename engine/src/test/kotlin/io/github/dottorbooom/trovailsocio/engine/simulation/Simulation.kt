@@ -36,27 +36,26 @@ private fun auction(hands: List<Set<Card>>, random: Random): Auction {
     return Auction(caller, called, target)
 }
 
-/** Every bot gets parameters of its own, usually well away from the estimator's. */
-private fun perturbed(config: PolicyConfig, random: Random): PolicyConfig {
+/** Every bot gets parameters of its own. */
+private fun randomBotConfig(random: Random): BotConfig {
     val gaussian = random.asJavaRandom()
     fun Double.vary() = this * exp(0.4 * gaussian.nextGaussian())
-    return config.copy(
-        epsilon = 0.08,
-        // Fixed on purpose: tuning the estimator must not make the bots easier to read.
-        temperature = 1.0.vary(),
-        callerPoints = config.callerPoints.vary(),
-        partnerPoints = config.partnerPoints.vary(),
-        defenderPoints = config.defenderPoints.vary(),
-        expectedPointsPerPlayer = config.expectedPointsPerPlayer.vary(),
-        contest = config.contest.vary().coerceAtMost(1.0),
-        trumpCost = config.trumpCost.vary(),
-        trumpRankCost = config.trumpRankCost.vary(),
-        loadCost = config.loadCost.vary(),
-        figurePointCost = config.figurePointCost.vary(),
-        revealCost = config.revealCost.vary(),
-        covertFirst = config.covertFirst.vary().coerceAtMost(1.0),
-        covertLast = config.covertLast.vary().coerceAtMost(1.0),
-        covertStopPoints = config.covertStopPoints.vary(),
+    val typical = BotConfig()
+    return BotConfig(
+        temperature = typical.temperature.vary(),
+        callerPoints = typical.callerPoints.vary(),
+        partnerPoints = typical.partnerPoints.vary(),
+        defenderPoints = typical.defenderPoints.vary(),
+        expectedPointsPerPlayer = typical.expectedPointsPerPlayer.vary(),
+        contest = typical.contest.vary().coerceAtMost(1.0),
+        trumpCost = typical.trumpCost.vary(),
+        trumpRankCost = typical.trumpRankCost.vary(),
+        loadCost = typical.loadCost.vary(),
+        figurePointCost = typical.figurePointCost.vary(),
+        revealCost = typical.revealCost.vary(),
+        covertFirst = typical.covertFirst.vary().coerceAtMost(1.0),
+        covertLast = typical.covertLast.vary().coerceAtMost(1.0),
+        covertStopPoints = typical.covertStopPoints.vary(),
     )
 }
 
@@ -77,7 +76,7 @@ internal fun simulateGame(seed: Int, kind: BotKind, config: EstimatorConfig): Si
             else -> Role.DEFENDER
         }
         when (kind) {
-            BotKind.SCORING -> ScoringBot(perturbed(EstimatorConfig.DEFAULT.policy, random), role, seat, random)
+            BotKind.SCORING -> ScoringBot(randomBotConfig(random), role, seat, random)
             BotKind.RULES -> RuleBot(role, seat, random)
         }
     }
