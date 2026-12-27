@@ -53,6 +53,16 @@ Each step has:
 
 After a blind first trick, step 5 is the estimate that follows the declaration.
 
+### Steps are not a record of the screen
+
+`probabilities` and `shown` always come from replaying the game with what the user had told the app **by the end**: `userHand`, `userExcludesCalledCard` and `userTookBackExclusion`. When one of these answers changes during a game, every step is computed again, and what the screen showed before is not kept.
+
+- **"Non ho..." after a blind first trick.** The user is at 0% from step 0, although the screen still counted them among the possible partners during that trick.
+- **"Ce l'avevo io".** Every step is without the exclusion, although the screen had the user at 0% until then. The file does not say when the answer changed.
+- **`userHand`** is entered before the first card, so it holds from the start.
+
+**When measuring accuracy offline, leave out trick 1 of games with `blindTrick`.**
+
 ## Why a replay is exact
 
 - Java lets each platform choose the last bit of `exp`, `log` and `pow`, and Android and a PC do choose differently. The engine has its own versions, made only of operations that are exactly defined (`PortableMath.kt`). So is its random generator, which gives the numbers of `SplittableRandom`.
