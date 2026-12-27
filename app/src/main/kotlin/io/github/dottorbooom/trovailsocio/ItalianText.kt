@@ -86,6 +86,10 @@ val IllegalMove.message: String
         IllegalMove.CALLED_CARD_RULED_OUT -> "Hai indicato di non avere la carta chiamata"
     }
 
+/** What saying "I don't have the called card" does. The same before the game and after a blind trick. */
+fun exclusionNote(isCaller: Boolean): String =
+    (if (isCaller) "Esclude che tu giochi da solo." else "Ti esclude dai possibili soci.") + " Gli altri giocatori non lo sanno."
+
 /** A player as a possible holder of the called card: for the caller, that means playing alone. */
 fun holderLabel(players: List<String>, caller: Int, seat: Int): String = players[seat] + if (seat == caller) " da solo" else ""
 

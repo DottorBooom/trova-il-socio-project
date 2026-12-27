@@ -45,6 +45,7 @@ import io.github.dottorbooom.trovailsocio.engine.PlayDirection
 import io.github.dottorbooom.trovailsocio.engine.Rank
 import io.github.dottorbooom.trovailsocio.engine.Suit
 import io.github.dottorbooom.trovailsocio.engine.TOTAL_POINTS
+import io.github.dottorbooom.trovailsocio.exclusionNote
 import io.github.dottorbooom.trovailsocio.label
 import io.github.dottorbooom.trovailsocio.labelWithArticle
 
@@ -241,8 +242,8 @@ private fun CallStep(players: List<String>, rules: GameRules, call: Call, blind:
 private fun CalledCardAnswer(question: CalledCardQuestion, calledCard: Card, ruledOut: Card?, onChange: (Card?) -> Unit) {
     val note = when (question) {
         CalledCardQuestion.NONE -> return
-        CalledCardQuestion.ASK -> "Ti esclude dai possibili soci. Gli altri giocatori non lo sanno."
-        CalledCardQuestion.ASK_CALLER -> "Esclude che tu giochi da solo. Gli altri giocatori non lo sanno."
+        CalledCardQuestion.ASK -> exclusionNote(isCaller = false)
+        CalledCardQuestion.ASK_CALLER -> exclusionNote(isCaller = true)
         CalledCardQuestion.CONTRADICTED_BY_HAND ->
             "Avevi indicato di non avere ${calledCard.labelWithArticle}, ma è tra le tue carte: vale la tua mano."
     }

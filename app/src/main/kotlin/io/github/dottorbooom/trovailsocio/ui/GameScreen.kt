@@ -46,6 +46,7 @@ import io.github.dottorbooom.trovailsocio.engine.callerSidePoints
 import io.github.dottorbooom.trovailsocio.engine.callerSideWon
 import io.github.dottorbooom.trovailsocio.engine.partnerKnowledge
 import io.github.dottorbooom.trovailsocio.engine.percent
+import io.github.dottorbooom.trovailsocio.exclusionNote
 import io.github.dottorbooom.trovailsocio.holderLabel
 import io.github.dottorbooom.trovailsocio.label
 import io.github.dottorbooom.trovailsocio.labelWithArticle
@@ -64,17 +65,17 @@ fun GameScreen(game: Game, viewModel: GameViewModel) {
         CloseDialog(game, onClose = viewModel::closeGame, onDismiss = { askNewGame = false })
     }
     if (viewModel.asksExclusion) {
-        val isCaller = game.setup.me == game.setup.caller
+        val calledCard = game.calledCard?.labelWithArticle
         AlertDialog(
             onDismissRequest = { viewModel.answerExclusion(false) },
-            title = { Text("Hai ${game.calledCard?.labelWithArticle}?") },
+            title = { Text("La carta chiamata") },
             text = {
                 Text(
-                    if (isCaller) "Se non ce l'hai, l'app esclude che tu giochi da solo. Gli altri giocatori non lo sanno."
-                    else "Se non ce l'hai, l'app ti esclude dai possibili soci. Gli altri giocatori non lo sanno.",
+                    "Se non hai $calledCard puoi dirlo all'app. " + exclusionNote(isCaller = game.setup.me == game.setup.caller) +
+                        " Se ce l'hai, o preferisci non dirlo, salta.",
                 )
             },
-            confirmButton = { TextButton(onClick = { viewModel.answerExclusion(true) }) { Text("Non ce l'ho") } },
+            confirmButton = { TextButton(onClick = { viewModel.answerExclusion(true) }) { Text("Non ho $calledCard") } },
             dismissButton = { TextButton(onClick = { viewModel.answerExclusion(false) }) { Text("Salta") } },
         )
     }
