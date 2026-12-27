@@ -111,7 +111,7 @@ The app has played thousands of games against bots, but **its accuracy with real
 
 1. Play with the app, keep **Test game** off, and at the end say who the partner was, if you know.
 2. Open the **Archive**. **Share all** sends a `.zip` with all the games; tapping one lets you share its JSON file.
-3. Send the file to **`<DATASET_EMAIL>`** with the subject **`[Dataset] Briscola a 5`**.
+3. Send the file to **`dademarti999@gmail.com`** with the subject **`[Dataset] Briscola a 5`**.
 
 > By sending the file you agree to the anonymous use of the dataset for research and to improve the model (CC0).
 

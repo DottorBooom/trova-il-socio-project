@@ -111,7 +111,7 @@ L'app ha giocato migliaia di partite contro bot, ma **la sua accuratezza con per
 
 1. Gioca con l'app tenendo spento **Partita di prova**, e alla fine indica chi era il socio, se lo sai.
 2. Apri **Archivio**. **Condividi tutto** manda uno `.zip` con tutte le partite; toccandone una puoi condividere il suo file JSON.
-3. Invia il file a **`<DATASET_EMAIL>`** con oggetto **`[Dataset] Briscola a 5`**.
+3. Invia il file a **`dademarti999@gmail.com`** con oggetto **`[Dataset] Briscola a 5`**.
 
 > Inviando il file acconsenti all'uso anonimo del dataset a fini di ricerca/miglioramento del modello (CC0).
 
