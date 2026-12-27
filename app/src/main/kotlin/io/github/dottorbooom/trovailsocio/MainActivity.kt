@@ -23,13 +23,15 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
         setContent {
-            TrovaIlSocioTheme {
-                val game = viewModel.game
-                var showArchive by rememberSaveable { mutableStateOf(false) }
-                when {
-                    game != null -> GameScreen(game, viewModel)
-                    showArchive -> ArchiveScreen(viewModel) { showArchive = false }
-                    else -> SetupScreen(viewModel.preferences, viewModel::updatePreferences, { showArchive = true }, viewModel::start)
+            ProvideTexts(viewModel.preferences.language) {
+                TrovaIlSocioTheme {
+                    val game = viewModel.game
+                    var showArchive by rememberSaveable { mutableStateOf(false) }
+                    when {
+                        game != null -> GameScreen(game, viewModel)
+                        showArchive -> ArchiveScreen(viewModel) { showArchive = false }
+                        else -> SetupScreen(viewModel.preferences, viewModel::updatePreferences, { showArchive = true }, viewModel::start)
+                    }
                 }
             }
         }

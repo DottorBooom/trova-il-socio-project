@@ -32,7 +32,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -41,22 +40,24 @@ import androidx.core.content.FileProvider
 import io.github.dottorbooom.trovailsocio.ArchivedGame
 import io.github.dottorbooom.trovailsocio.GameArchive
 import io.github.dottorbooom.trovailsocio.GameViewModel
-import io.github.dottorbooom.trovailsocio.callText
-import io.github.dottorbooom.trovailsocio.dateText
+import io.github.dottorbooom.trovailsocio.LocalTexts
+import io.github.dottorbooom.trovailsocio.R
+import io.github.dottorbooom.trovailsocio.call
+import io.github.dottorbooom.trovailsocio.date
 import io.github.dottorbooom.trovailsocio.engine.GameExportCodec
 import io.github.dottorbooom.trovailsocio.engine.OutcomeSource
 import io.github.dottorbooom.trovailsocio.engine.partnerKnowledge
 import io.github.dottorbooom.trovailsocio.fileName
-import io.github.dottorbooom.trovailsocio.holderLabel
+import io.github.dottorbooom.trovailsocio.holder
 import io.github.dottorbooom.trovailsocio.notes
-import io.github.dottorbooom.trovailsocio.outcomeText
+import io.github.dottorbooom.trovailsocio.outcome
 import io.github.dottorbooom.trovailsocio.writeZip
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 import java.io.OutputStream
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** A file to hand over: one game as JSON, or several in a zip. */
 private class ExportFile(val name: String, val type: String, val write: (OutputStream) -> Unit)
@@ -70,6 +71,7 @@ private fun exportFile(games: List<ArchivedGame>) =
 
 @Composable
 fun ArchiveScreen(viewModel: GameViewModel, onClose: () -> Unit) {
+    val texts = LocalTexts.current
     var openGame by rememberSaveable { mutableStateOf<String?>(null) }
     var askDeleteAll by rememberSaveable { mutableStateOf(false) }
     val games = viewModel.archivedGames
@@ -84,7 +86,7 @@ fun ArchiveScreen(viewModel: GameViewModel, onClose: () -> Unit) {
         saving = null
         if (uri == null) return
         // The app was closed meanwhile: the file exists, but there is nothing to put in it.
-        if (file == null) return tell("Salvataggio interrotto: riprova")
+        if (file == null) return tell(texts(R.string.save_interrupted))
         scope.launch {
             val isSaved = withContext(Dispatchers.IO) {
                 try {
@@ -93,7 +95,7 @@ fun ArchiveScreen(viewModel: GameViewModel, onClose: () -> Unit) {
                     false
                 }
             }
-            tell(if (isSaved) "File salvato" else "Non sono riuscito a salvare il file")
+            tell(texts(if (isSaved) R.string.saved else R.string.save_failed))
         }
     }
     val saveJson = rememberLauncherForActivityResult(CreateDocument("application/json"), ::saveTo)
@@ -104,7 +106,7 @@ fun ArchiveScreen(viewModel: GameViewModel, onClose: () -> Unit) {
         try {
             (if (file.type == "application/json") saveJson else saveZip).launch(file.name)
         } catch (_: ActivityNotFoundException) {
-            tell("Su questo telefono non c'è un'app per salvare i file")
+            tell(texts(R.string.no_app_to_save))
         }
     }
 
@@ -113,7 +115,7 @@ fun ArchiveScreen(viewModel: GameViewModel, onClose: () -> Unit) {
             try {
                 context.startActivity(shareIntent(context, file))
             } catch (_: IOException) {
-                tell("Non sono riuscito a preparare il file")
+                tell(texts(R.string.share_failed))
             }
         }
     }
@@ -122,7 +124,7 @@ fun ArchiveScreen(viewModel: GameViewModel, onClose: () -> Unit) {
     LaunchedEffect(Unit) { viewModel.loadArchive() }
     if (askDeleteAll) {
         ConfirmDialog(
-            "Elimina tutto", "Tutte le partite dell'archivio saranno eliminate. Non si può annullare.", "Elimina tutto",
+            texts(R.string.delete_all), texts(R.string.delete_all_text), texts(R.string.delete_all),
             onConfirm = viewModel::deleteArchive, onDismiss = { askDeleteAll = false },
         )
     }
@@ -138,31 +140,30 @@ fun ArchiveScreen(viewModel: GameViewModel, onClose: () -> Unit) {
     }
 
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 16.dp)) {
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Archivio", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            TextButton(onClick = onClose) { Text("Chiudi") }
+        TopBar(texts(R.string.archive), Modifier.padding(top = 8.dp)) {
+            TextButton(onClick = onClose) { Text(texts(R.string.close)) }
+            LanguageButton(viewModel.preferences.language) { viewModel.updatePreferences(viewModel.preferences.copy(language = it)) }
         }
         val hint = when {
-            games == null -> "Carico le partite…"
-            games.isEmpty() -> "Qui trovi le partite chiuse con almeno una presa completa."
-            else -> "${games.size} di ${GameArchive.MAX_GAMES} partite. Oltre il limite, si eliminano le più vecchie. " +
-                "I nomi restano sul telefono: nei file esportati i giocatori sono G1-G5."
+            games == null -> texts(R.string.archive_loading)
+            games.isEmpty() -> texts(R.string.archive_empty)
+            else -> texts.plural(R.plurals.archive_count, games.size, GameArchive.MAX_GAMES)
         }
         Text(hint, Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
         if (games.isNullOrEmpty()) return@Column
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { share(exportFile(games)) }) { Text("Condividi tutto") }
-            OutlinedButton(onClick = { save(exportFile(games)) }) { Text("Salva tutto") }
+            OutlinedButton(onClick = { share(exportFile(games)) }) { Text(texts(R.string.share_all)) }
+            OutlinedButton(onClick = { save(exportFile(games)) }) { Text(texts(R.string.save_all)) }
         }
-        TextButton(onClick = { askDeleteAll = true }) { Text("Elimina tutto", color = MaterialTheme.colorScheme.error) }
+        TextButton(onClick = { askDeleteAll = true }) { Text(texts(R.string.delete_all), color = MaterialTheme.colorScheme.error) }
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(games, key = { it.fileName }) { game ->
                 Card(Modifier.fillMaxWidth().clickable { openGame = game.fileName }) {
                     Column(Modifier.padding(12.dp)) {
-                        Text(game.callText(), fontWeight = FontWeight.SemiBold)
-                        Text(game.outcomeText())
+                        Text(texts.call(game), fontWeight = FontWeight.SemiBold)
+                        Text(texts.outcome(game))
                         Text(
-                            (listOf(game.dateText()) + game.notes()).joinToString(" · "),
+                            (listOf(texts.date(game)) + texts.notes(game)).joinToString(" · "),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.bodySmall,
                         )
@@ -182,10 +183,11 @@ private fun GameDialog(
     onDelete: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val texts = LocalTexts.current
     var askDelete by remember { mutableStateOf(false) }
     if (askDelete) {
         return ConfirmDialog(
-            "Elimina partita", "La partita sarà eliminata dall'archivio. Non si può annullare.", "Elimina",
+            texts(R.string.delete_game), texts(R.string.delete_game_text), texts(R.string.delete),
             onConfirm = {
                 onDismiss()
                 onDelete()
@@ -197,32 +199,32 @@ private fun GameDialog(
     val caller = export.game.setup.caller
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(game.callText()) },
+        title = { Text(texts.call(game)) },
         text = {
             Column {
-                Text((listOf(game.dateText()) + game.notes()).joinToString(" · "), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text((listOf(texts.date(game)) + texts.notes(game)).joinToString(" · "), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (export.source == OutcomeSource.CALLED_CARD_PLAYED) {
-                    Text(game.outcomeText(), Modifier.padding(top = 12.dp))
+                    Text(texts.outcome(game), Modifier.padding(top = 12.dp))
                 } else {
-                    Section("Chi era il socio?") {
+                    Section(texts(R.string.who_was_partner)) {
                         Choices(
                             export.game.partnerKnowledge.possibleHolders.toList() + null,
                             export.holder,
-                            { seat -> seat?.let { holderLabel(game.names, caller, it) } ?: "Non so" },
+                            { seat -> seat?.let { texts.holder(game.names, caller, it) } ?: texts(R.string.unknown) },
                         ) { onUpdate(game.copy(export = export.declareHolder(it))) }
                     }
                 }
-                Toggle("Partita di prova", export.record.isTest) {
+                Toggle(texts(R.string.trial_game), export.record.isTest) {
                     onUpdate(game.copy(export = export.copy(record = export.record.copy(isTest = it))))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = onShare) { Text("Condividi") }
-                    OutlinedButton(onClick = onSave) { Text("Salva") }
+                    OutlinedButton(onClick = onShare) { Text(texts(R.string.share)) }
+                    OutlinedButton(onClick = onSave) { Text(texts(R.string.save)) }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Chiudi") } },
-        dismissButton = { TextButton(onClick = { askDelete = true }) { Text("Elimina", color = MaterialTheme.colorScheme.error) } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(texts(R.string.close)) } },
+        dismissButton = { TextButton(onClick = { askDelete = true }) { Text(texts(R.string.delete), color = MaterialTheme.colorScheme.error) } },
     )
 }
 

@@ -6,6 +6,7 @@ import io.github.dottorbooom.trovailsocio.engine.PLAYER_COUNT
 import java.io.File
 import java.io.IOException
 import java.io.OutputStream
+import java.util.Locale
 import java.util.Properties
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -26,7 +27,7 @@ class GameArchive(private val directory: File, private val limit: Int = MAX_GAME
         val id = checkNotNull(export.record.id)
         // The file names sort by date. The same game may already be here, if the app was stopped while closing it.
         files().filter { it.name.endsWith("-$id$EXTENSION") }.forEach(File::delete)
-        val game = ArchivedGame("%012d-%s%s".format(export.endedAtEpochSec ?: 0, id, EXTENSION), names, export)
+        val game = ArchivedGame("%012d-%s%s".format(Locale.ROOT, export.endedAtEpochSec ?: 0, id, EXTENSION), names, export)
         write(game)
         files().filter { it.name != game.fileName }.dropLast(limit - 1).forEach(File::delete)
         return game
@@ -76,7 +77,7 @@ val GameExport.fileName: String get() = "partita-${record.id.orEmpty().take(8)}.
 /** Writes the games to one file that the replay tool can read. */
 fun writeZip(games: List<GameExport>, output: OutputStream) = ZipOutputStream(output).use { zip ->
     games.forEachIndexed { index, export ->
-        zip.putNextEntry(ZipEntry("%03d-%s".format(index + 1, export.fileName)))
+        zip.putNextEntry(ZipEntry("%03d-%s".format(Locale.ROOT, index + 1, export.fileName)))
         zip.write(GameExportCodec.encode(export).encodeToByteArray())
         zip.closeEntry()
     }

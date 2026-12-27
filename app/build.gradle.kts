@@ -6,7 +6,7 @@ plugins {
 }
 
 // Raising this and pushing to main publishes a new release.
-val appVersion = "1.2.1"
+val appVersion = "1.3.0"
 
 // The code this build is made from, written in exported games.
 val engineCommit = providers.exec { commandLine("git", "describe", "--always", "--dirty", "--exclude=*", "--abbrev=12") }
@@ -31,6 +31,9 @@ android {
     }
 
     buildFeatures { buildConfig = true }
+
+    // The language can be changed inside the app, so both are always installed.
+    bundle { language { enableSplit = false } }
 
     buildTypes {
         release {

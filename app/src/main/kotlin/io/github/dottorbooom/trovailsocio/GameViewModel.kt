@@ -71,8 +71,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     val asksExclusion: Boolean get() = !skippedExclusion && record?.canAskExclusion == true
 
-    /** Something to tell the user, until it is dismissed. */
-    var message by mutableStateOf<String?>(null)
+    /** Why the last move was refused, until the user is told. */
+    var refusal by mutableStateOf<IllegalMove?>(null)
         private set
 
     /** Waits for the user to take back their answer or the move. */
@@ -135,7 +135,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         estimates.cancel()
         record = null
         analysis = null
-        message = null
+        refusal = null
         contradiction = null
         if (closed.game.completedTricks.isEmpty()) return store.saveGame(null)
         // Loaded again from scratch, or the list would stay where it was, with the new game out of sight above.
@@ -187,22 +187,22 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun dismissMessage() {
-        message = null
+    fun dismissRefusal() {
+        refusal = null
     }
 
     private fun change(move: (GameRecord) -> GameRecord) {
         val changed = try {
             move(record ?: return)
         } catch (e: IllegalMoveException) {
-            if (e.reason == IllegalMove.CALLED_CARD_RULED_OUT) contradiction = Contradiction(move) else message = e.reason.message
+            if (e.reason == IllegalMove.CALLED_CARD_RULED_OUT) contradiction = Contradiction(move) else refusal = e.reason
             return
         }
         show(changed)
     }
 
     private fun show(changed: GameRecord) {
-        message = null
+        refusal = null
         record = changed
         store.saveGame(changed)
         analyze(changed.game)

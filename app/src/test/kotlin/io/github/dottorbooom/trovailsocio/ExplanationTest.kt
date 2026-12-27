@@ -7,7 +7,11 @@ import io.github.dottorbooom.trovailsocio.engine.Game
 import io.github.dottorbooom.trovailsocio.engine.GameSetup
 import io.github.dottorbooom.trovailsocio.engine.PartnerEstimate
 import io.github.dottorbooom.trovailsocio.engine.PartnerEstimator
+import io.github.dottorbooom.trovailsocio.engine.Play
+import io.github.dottorbooom.trovailsocio.engine.PlayEffect
 import io.github.dottorbooom.trovailsocio.engine.Rank
+import io.github.dottorbooom.trovailsocio.engine.Shift
+import io.github.dottorbooom.trovailsocio.engine.ShiftKind
 import io.github.dottorbooom.trovailsocio.engine.Suit
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -43,7 +47,7 @@ class ExplanationTest {
 
     private fun Game.explainAll(): List<Explanation> {
         val timeline = EstimateTimeline(PartnerEstimator(config)).update(this)
-        return names.indices.map { explain(timeline, it) }
+        return names.indices.map { ITALIAN_TEXTS.explain(this, timeline, it) }
     }
 
     @Test
@@ -118,9 +122,60 @@ class ExplanationTest {
     }
 
     @Test
+    fun `the same causes are told in English`() {
+        val game = Game.start(setup(hand = myHand)).playAll("$openPlays AC")
+        val timeline = EstimateTimeline(PartnerEstimator(config)).update(game)
+        for (seat in names.indices) {
+            val italian = ITALIAN_TEXTS.explain(game, timeline, seat)
+            val english = ENGLISH_TEXTS.explain(game, timeline, seat)
+            assertEquals(italian.certainty == null, english.certainty == null)
+            assertEquals(italian.shifts.size, english.shifts.size)
+            // The figures are the same, in the same order, written the way each language does.
+            val figure = Regex("[+−]?\\d+[.,]\\d%")
+            fun figures(texts: List<String>) = texts.map { text -> figure.findAll(text).map { it.value.replace(',', '.') }.toList() }
+            assertEquals(figures(italian.shifts), figures(english.shifts))
+        }
+        val shown = ENGLISH_TEXTS.explain(game, timeline, dario)
+        assertEquals("Played the called card: this is certain.", shown.certainty)
+        assertTrue(shown.shifts.first().let { "ace of cups" in it && it.endsWith("(certain)") }, shown.shifts.first())
+    }
+
+    @Test
+    fun `changes are split into their causes in both languages`() {
+        val play = Play(carla, Card(Rank.FIVE, Suit.DENARI))
+        fun shift(slot: Double, info: Double, kind: ShiftKind = ShiftKind.EVIDENCE) =
+            Shift(0, play, PlayEffect.LEADS, false, slot + info, slot, info, kind)
+        fun check(shift: Shift, seat: Int, italian: String, english: String) {
+            assertEquals(italian, ITALIAN_TEXTS.change(shift, names, seat))
+            assertEquals(english, ENGLISH_TEXTS.change(shift, names, seat))
+        }
+        check(
+            shift(-0.028, -0.022), carla,
+            "−5,0% (−2,8% ha una carta in meno, −2,2% giocata)", "−5.0% (−2.8% for having one card fewer, −2.2% for the card played)",
+        )
+        check(
+            shift(0.01, 0.02), elena,
+            "+3,0% (+1,0% Carla ha una carta in meno, +2,0% giocata)", "+3.0% (+1.0% because Carla has one card fewer, +2.0% for the card played)",
+        )
+        check(shift(0.0, 0.04), carla, "+4,0%", "+4.0%")
+        check(shift(0.0, 0.04), elena, "+4,0% (effetto indiretto)", "+4.0% (indirect effect)")
+        check(shift(0.0, -0.07, ShiftKind.CERTAINTY), elena, "−7,0% (certo)", "−7.0% (certain)")
+        check(
+            shift(-0.02, 0.0199), carla,
+            "0,0% (−2,0% ha una carta in meno, +2,0% giocata)", "0.0% (−2.0% for having one card fewer, +2.0% for the card played)",
+        )
+        check(
+            shift(-0.03, -0.04).copy(isBlind = true, declaredSuit = Suit.COPPE), carla,
+            "−7,0% (−3,0% Carla ha una carta in meno, −4,0% dichiarazione)", "−7.0% (−3.0% because Carla has one card fewer, −4.0% for the suit declared)",
+        )
+    }
+
+    @Test
     fun `the details of an estimate are short`() {
         val sampled = PartnerEstimate(0, List(5) { 0.2 }, effectiveSamples = 3120.4, samples = 5000)
-        assertEquals("Ultima stima: 310 ms · N 5.000 · ESS 3.120", estimateDetails(309.7, sampled))
-        assertEquals("Ultima stima: meno di 1 ms · nessuna simulazione", estimateDetails(0.2, PartnerEstimate(0, List(5) { 0.2 }, null)))
+        assertEquals("Ultima stima: 310 ms · N 5.000 · ESS 3.120", ITALIAN_TEXTS.estimateDetails(309.7, sampled))
+        assertEquals("Last estimate: 310 ms · N 5,000 · ESS 3,120", ENGLISH_TEXTS.estimateDetails(309.7, sampled))
+        val exact = PartnerEstimate(0, List(5) { 0.2 }, null)
+        assertEquals("Ultima stima: meno di 1 ms · nessuna simulazione", ITALIAN_TEXTS.estimateDetails(0.2, exact))
     }
 }

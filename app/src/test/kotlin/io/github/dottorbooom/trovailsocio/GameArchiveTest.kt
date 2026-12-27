@@ -15,6 +15,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.time.ZoneOffset
+import java.util.Locale
 import java.util.zip.ZipInputStream
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -70,11 +71,11 @@ class GameArchiveTest {
         val archive = GameArchive(directory)
         val game = archive.add(names, export("one", 100))
         archive.add(names, export("two", 200))
-        assertEquals("Socio sconosciuto", game.outcomeText())
+        assertEquals("Socio sconosciuto", ITALIAN_TEXTS.outcome(game))
         archive.update(game.copy(export = game.export.declareHolder(4)))
-        assertEquals("Socio: Dario (indicato da te)", archive.load().last().outcomeText())
+        assertEquals("Socio: Dario (indicato da te)", ITALIAN_TEXTS.outcome(archive.load().last()))
         archive.update(game.copy(export = game.export.declareHolder(1)))
-        assertEquals("Anna era da solo (indicato da te)", archive.load().last().outcomeText())
+        assertEquals("Anna era da solo (indicato da te)", ITALIAN_TEXTS.outcome(archive.load().last()))
         archive.delete(game)
         assertEquals(listOf<String?>("two"), archive.ids())
         archive.deleteAll()
@@ -103,11 +104,36 @@ class GameArchiveTest {
     }
 
     @Test
-    fun `an archived game is described in Italian`() {
+    fun `an archived game is described in both languages`() {
         val game = ArchivedGame("x", names, export("x", 5).let { it.copy(record = it.record.copy(isTest = true, hasCorrections = true)) })
-        assertEquals("Anna chiama asso di coppe · 61", game.callText())
-        assertEquals(listOf("interrotta", "corretta", "prova"), game.notes())
-        assertTrue(game.dateText(ZoneOffset.UTC).startsWith("27 dic"), game.dateText(ZoneOffset.UTC))
-        assertFalse("null" in game.dateText())
+        assertEquals("Anna chiama asso di coppe · 61", ITALIAN_TEXTS.call(game))
+        assertEquals("Anna calls the ace of cups · 61", ENGLISH_TEXTS.call(game))
+        assertEquals(listOf("interrotta", "corretta", "prova"), ITALIAN_TEXTS.notes(game))
+        assertEquals(3, ENGLISH_TEXTS.notes(game).size)
+        assertTrue(ITALIAN_TEXTS.date(game, ZoneOffset.UTC).startsWith("27 dic"), ITALIAN_TEXTS.date(game, ZoneOffset.UTC))
+        assertTrue(ENGLISH_TEXTS.date(game, ZoneOffset.UTC).startsWith("27 Dec"), ENGLISH_TEXTS.date(game, ZoneOffset.UTC))
+        assertFalse("null" in ITALIAN_TEXTS.date(game))
+    }
+
+    @Test
+    fun `files do not depend on the language`() {
+        // Made once: it also holds how long each estimate took.
+        val export = export("0123456789", 100, holder = 2)
+        fun files(locale: Locale): List<Any> {
+            val before = Locale.getDefault()
+            Locale.setDefault(locale)
+            try {
+                val zip = ByteArrayOutputStream().also { writeZip(listOf(export), it) }.toByteArray()
+                val entry = ZipInputStream(zip.inputStream()).use { it.nextEntry!!.name to it.readBytes().decodeToString() }
+                val archived = GameArchive(File(directory, locale.toLanguageTag())).add(names, export)
+                return listOf(GameExportCodec.encode(export), export.fileName, entry, archived.fileName)
+            } finally {
+                Locale.setDefault(before)
+            }
+        }
+        val italian = files(Language.ITALIAN.locale)
+        assertEquals(italian, files(Language.ENGLISH.locale))
+        // A language that writes numbers with other digits.
+        assertEquals(italian, files(Locale.forLanguageTag("ar-EG")))
     }
 }

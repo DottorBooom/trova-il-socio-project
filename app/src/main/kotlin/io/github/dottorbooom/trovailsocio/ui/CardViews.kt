@@ -33,27 +33,29 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
+import io.github.dottorbooom.trovailsocio.LocalTexts
 import io.github.dottorbooom.trovailsocio.RANKS_AS_SHOWN
+import io.github.dottorbooom.trovailsocio.card
 import io.github.dottorbooom.trovailsocio.engine.Card
 import io.github.dottorbooom.trovailsocio.engine.Rank
 import io.github.dottorbooom.trovailsocio.engine.Suit
-import io.github.dottorbooom.trovailsocio.label
-import io.github.dottorbooom.trovailsocio.short
+import io.github.dottorbooom.trovailsocio.mark
 
 /** Fills the space it is given, which should be about [CARD_WIDTH] x [CARD_HEIGHT] in shape. */
 @Composable
 fun CardFace(card: Card, modifier: Modifier = Modifier) {
+    val texts = LocalTexts.current
     BoxWithConstraints(
         modifier
             .clip(RoundedCornerShape(12))
             .background(Paper)
-            .semantics { contentDescription = card.label },
+            .semantics { contentDescription = texts.card(card) },
     ) {
         Canvas(Modifier.fillMaxSize()) { drawCardArt(card) }
         // The mark follows the size of the card, not the font size set on the phone.
         val fontSize = with(LocalDensity.current) { (maxHeight * 0.2f).toSp() }
         Text(
-            card.rank.short,
+            texts.mark(card.rank),
             Modifier.fillMaxWidth(0.55f).clearAndSetSemantics { },
             color = card.suit.ink,
             style = TextStyle(

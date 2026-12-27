@@ -20,6 +20,7 @@ data class Preferences(
     val me: Int? = 0,
     val rules: GameRules = GameRules(),
     val callerAlonePrior: Double = EstimatorConfig.DEFAULT.callerAlonePrior,
+    val language: LanguageChoice = LanguageChoice.SYSTEM,
 )
 
 /** Keeps the game in progress and the preferences in the private storage of the app. */
@@ -70,6 +71,7 @@ class GameStore(context: Context) {
                 raiseOnlyOnTwo = settings.getBoolean("raiseOnlyOnTwo", rules.raiseOnlyOnTwo),
             ),
             callerAlonePrior = settings.getFloat("alonePrior", defaults.callerAlonePrior.toFloat()).toDouble(),
+            language = enumOr(settings.getString("language", null), defaults.language, LanguageChoice.entries),
         )
     }
 
@@ -82,6 +84,7 @@ class GameStore(context: Context) {
         putBoolean("trumpInBlind", preferences.rules.trumpCountsInBlindTrick)
         putBoolean("raiseOnlyOnTwo", preferences.rules.raiseOnlyOnTwo)
         putFloat("alonePrior", preferences.callerAlonePrior.toFloat())
+        putString("language", preferences.language.name)
     }
 
     private fun <T : Enum<T>> enumOr(name: String?, default: T, all: List<T>): T = all.find { it.name == name } ?: default

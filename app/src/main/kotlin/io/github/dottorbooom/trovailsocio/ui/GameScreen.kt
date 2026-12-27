@@ -38,6 +38,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.dottorbooom.trovailsocio.GameViewModel
+import io.github.dottorbooom.trovailsocio.LocalTexts
+import io.github.dottorbooom.trovailsocio.R
+import io.github.dottorbooom.trovailsocio.call
+import io.github.dottorbooom.trovailsocio.card
 import io.github.dottorbooom.trovailsocio.engine.Game
 import io.github.dottorbooom.trovailsocio.engine.GamePhase
 import io.github.dottorbooom.trovailsocio.engine.PLAYER_COUNT
@@ -47,15 +51,19 @@ import io.github.dottorbooom.trovailsocio.engine.callerSideWon
 import io.github.dottorbooom.trovailsocio.engine.partnerKnowledge
 import io.github.dottorbooom.trovailsocio.engine.percent
 import io.github.dottorbooom.trovailsocio.exclusionNote
-import io.github.dottorbooom.trovailsocio.holderLabel
-import io.github.dottorbooom.trovailsocio.label
-import io.github.dottorbooom.trovailsocio.labelWithArticle
+import io.github.dottorbooom.trovailsocio.holder
+import io.github.dottorbooom.trovailsocio.player
+import io.github.dottorbooom.trovailsocio.players
+import io.github.dottorbooom.trovailsocio.points
+import io.github.dottorbooom.trovailsocio.refusal
+import io.github.dottorbooom.trovailsocio.theCard
 import kotlinx.coroutines.delay
 
-private val Tabs = listOf("Partita", "Prese", "Conteggio", "Perché")
+private val Tabs = listOf(R.string.tab_game, R.string.tab_tricks, R.string.tab_count, R.string.tab_why)
 
 @Composable
 fun GameScreen(game: Game, viewModel: GameViewModel) {
+    val texts = LocalTexts.current
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var askNewGame by rememberSaveable { mutableStateOf(false) }
     var correcting by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -65,25 +73,22 @@ fun GameScreen(game: Game, viewModel: GameViewModel) {
         CloseDialog(game, onClose = viewModel::closeGame, onDismiss = { askNewGame = false })
     }
     if (viewModel.asksExclusion) {
-        val calledCard = game.calledCard?.labelWithArticle
+        val calledCard = game.calledCard?.let(texts::theCard) ?: texts(R.string.the_called_card)
         AlertDialog(
             onDismissRequest = { viewModel.answerExclusion(false) },
-            title = { Text("La carta chiamata") },
+            title = { Text(texts(R.string.called_card)) },
             text = {
-                Text(
-                    "Se non hai $calledCard puoi dirlo all'app. " + exclusionNote(isCaller = game.setup.me == game.setup.caller) +
-                        " Se ce l'hai, o preferisci non dirlo, salta.",
-                )
+                Text(texts(R.string.lack_question, calledCard, texts.exclusionNote(isCaller = game.setup.me == game.setup.caller)))
             },
-            confirmButton = { TextButton(onClick = { viewModel.answerExclusion(true) }) { Text("Non ho $calledCard") } },
-            dismissButton = { TextButton(onClick = { viewModel.answerExclusion(false) }) { Text("Salta") } },
+            confirmButton = { TextButton(onClick = { viewModel.answerExclusion(true) }) { Text(texts(R.string.i_lack, calledCard)) } },
+            dismissButton = { TextButton(onClick = { viewModel.answerExclusion(false) }) { Text(texts(R.string.skip)) } },
         )
     }
     viewModel.contradiction?.let { refused ->
         ConfirmDialog(
-            "Hai la carta chiamata?",
-            "Hai indicato di non avere ${game.calledCard?.labelWithArticle ?: "la carta chiamata"}, ma così risulterebbe in mano tua.",
-            "Ce l'avevo io",
+            texts(R.string.contradiction_title),
+            texts(R.string.contradiction_text, game.calledCard?.let(texts::theCard) ?: texts(R.string.the_called_card)),
+            texts(R.string.i_had_it),
             onConfirm = { viewModel.admitCalledCard(refused) }, onDismiss = viewModel::dismissContradiction,
         )
     }
@@ -93,8 +98,9 @@ fun GameScreen(game: Game, viewModel: GameViewModel) {
 
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 8.dp)) {
         Row(Modifier.fillMaxWidth().padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(callSummary(game), Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
-            TextButton(onClick = { if (game.phase == GamePhase.FINISHED) viewModel.closeGame() else askNewGame = true }) { Text("Nuova") }
+            Text(texts.call(game), Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
+            LanguageButton(viewModel.preferences.language) { viewModel.updatePreferences(viewModel.preferences.copy(language = it)) }
+            TextButton(onClick = { if (game.phase == GamePhase.FINISHED) viewModel.closeGame() else askNewGame = true }) { Text(texts(R.string.new_short)) }
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (tab) {
@@ -109,9 +115,9 @@ fun GameScreen(game: Game, viewModel: GameViewModel) {
                 Tab(
                     selected = tab == index,
                     onClick = { tab = index },
-                    text = { Text(title, maxLines = 1, softWrap = false) },
+                    modifier = Modifier.height(48.dp),
                     unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                ) { OneLineText(texts(title), Modifier.padding(horizontal = 2.dp), MaterialTheme.typography.titleSmall) }
             }
         }
     }
@@ -120,16 +126,17 @@ fun GameScreen(game: Game, viewModel: GameViewModel) {
 /** Before leaving a game that is not finished. Asks who the partner was, unless it is already certain. */
 @Composable
 private fun CloseDialog(game: Game, onClose: (Int?) -> Unit, onDismiss: () -> Unit) {
+    val texts = LocalTexts.current
     val knowledge = game.partnerKnowledge
     if (game.completedTricks.isEmpty()) {
         return ConfirmDialog(
-            "Nuova partita", "Non c'è ancora una presa completa: la partita in corso andrà persa. I nomi restano salvati.", "Nuova partita",
+            texts(R.string.new_game), texts(R.string.close_without_trick), texts(R.string.new_game),
             onConfirm = { onClose(null) }, onDismiss = onDismiss,
         )
     }
     if (knowledge.holder != null) {
         return ConfirmDialog(
-            "Nuova partita", "La partita in corso si chiude e resta nell'archivio.", "Nuova partita",
+            texts(R.string.new_game), texts(R.string.close_to_archive), texts(R.string.new_game),
             onConfirm = { onClose(null) }, onDismiss = onDismiss,
         )
     }
@@ -140,22 +147,16 @@ private fun CloseDialog(game: Game, onClose: (Int?) -> Unit, onDismiss: () -> Un
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Chi era il socio?") },
+        title = { Text(texts(R.string.who_was_partner)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("La partita si chiude e resta nell'archivio. Potrai cambiare la risposta anche dopo.")
-                Choices(knowledge.possibleHolders.toList(), null, { holderLabel(setup.players, setup.caller, it) }) { close(it) }
+                Text(texts(R.string.who_was_partner_note))
+                Choices(knowledge.possibleHolders.toList(), null, { texts.holder(setup.players, setup.caller, it) }) { close(it) }
             }
         },
-        confirmButton = { TextButton(onClick = { close(null) }) { Text("Salta / non so") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Annulla") } },
+        confirmButton = { TextButton(onClick = { close(null) }) { Text(texts(R.string.skip_unknown)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(texts(R.string.cancel)) } },
     )
-}
-
-private fun callSummary(game: Game): String {
-    val setup = game.setup
-    val card = game.calledCard?.label ?: "${setup.calledRank.label} al buio"
-    return "${setup.players[setup.caller]} chiama $card · ${setup.target}"
 }
 
 @Composable
@@ -168,7 +169,7 @@ private fun TableTab(game: Game, estimate: PartnerEstimate?, viewModel: GameView
             verticalAlignment = Alignment.CenterVertically,
         ) {
             StatusText(game, viewModel, Modifier.weight(1f))
-            FilledTonalButton(onClick = viewModel::undo, enabled = game.canUndo) { Text("Annulla") }
+            FilledTonalButton(onClick = viewModel::undo, enabled = game.canUndo) { Text(LocalTexts.current(R.string.undo)) }
         }
         when (game.phase) {
             GamePhase.PLAYING -> PlayGrid(game, viewModel)
@@ -181,7 +182,9 @@ private fun TableTab(game: Game, estimate: PartnerEstimate?, viewModel: GameView
 /** A bar for each possible partner; the caller's row is about playing alone. */
 @Composable
 private fun Probabilities(game: Game, estimate: PartnerEstimate?) {
+    val texts = LocalTexts.current
     val setup = game.setup
+    val names = texts.players(setup.players)
     val seats = setup.turnOrderFrom(setup.caller)
     // Nobody stands out while the first two are, in practice, level.
     val best = estimate?.mostLikelyPartner?.takeIf { favorite ->
@@ -199,11 +202,13 @@ private fun Probabilities(game: Game, estimate: PartnerEstimate?) {
                 else -> MaterialTheme.colorScheme.secondary
             }
             Row(Modifier.height(24.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    if (isCaller) "Da solo (${setup.players[seat]})" else setup.players[seat] + if (seat == setup.me) " (io)" else "",
+                OneLineText(
+                    when (seat) {
+                        setup.caller -> texts(R.string.alone_player, names[seat])
+                        setup.me -> texts(R.string.player_me, names[seat])
+                        else -> names[seat]
+                    },
                     Modifier.width(128.dp).padding(end = 8.dp),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.bodyMedium,
                     color = if (isCaller) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                     fontWeight = if (seat == best) FontWeight.Bold else FontWeight.Normal,
@@ -226,6 +231,7 @@ private fun Probabilities(game: Game, estimate: PartnerEstimate?) {
 /** The trick in progress or, between tricks, the one just finished. */
 @Composable
 private fun TrickView(game: Game, onCorrect: (Int) -> Unit) {
+    val texts = LocalTexts.current
     val current = game.currentTrick
     val trick = current ?: game.tricks.lastOrNull()?.takeIf { game.phase != GamePhase.PLAYING }
     val plays = trick?.plays.orEmpty()
@@ -239,10 +245,8 @@ private fun TrickView(game: Game, onCorrect: (Int) -> Unit) {
             val isNext = seat == game.currentPlayer
             val isWinning = seat == winner
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    game.setup.players[seat],
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                OneLineText(
+                    texts.player(game.setup.players[seat]),
                     style = MaterialTheme.typography.labelMedium,
                     color = if (isNext || isWinning) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -255,7 +259,7 @@ private fun TrickView(game: Game, onCorrect: (Int) -> Unit) {
                     CardFace(play.card, size.clip(shape).clickable { onCorrect(firstIndex + position) }.then(border))
                 }
                 Text(
-                    if (isWinning) (if (current != null) "vince" else "ha preso") else "",
+                    if (isWinning) texts(if (current != null) R.string.winning else R.string.has_won) else "",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary,
                 )
@@ -266,30 +270,31 @@ private fun TrickView(game: Game, onCorrect: (Int) -> Unit) {
 
 @Composable
 private fun StatusText(game: Game, viewModel: GameViewModel, modifier: Modifier) {
-    val message = viewModel.message
-    LaunchedEffect(message) {
-        if (message != null) {
+    val texts = LocalTexts.current
+    val refusal = viewModel.refusal
+    LaunchedEffect(refusal) {
+        if (refusal != null) {
             delay(3500)
-            viewModel.dismissMessage()
+            viewModel.dismissRefusal()
         }
     }
-    val players = game.setup.players
+    val players = texts.players(game.setup.players)
     val lastWinner = game.tricks.lastOrNull()?.takeIf { it.isComplete && it.winner != null }
     val status = when (game.phase) {
         GamePhase.PLAYING -> {
-            val turn = game.currentPlayer?.let { if (it == game.setup.me) "Tocca a te" else "Tocca a ${players[it]}" }.orEmpty()
-            val previous = lastWinner?.let { "${players[it.winner!!]} ha preso ${it.points} punti. " }.orEmpty()
-            previous + turn
+            val turn = game.currentPlayer?.let { if (it == game.setup.me) texts(R.string.your_turn) else texts(R.string.turn_of, players[it]) }
+            val previous = lastWinner?.let { texts(R.string.last_trick, players[it.winner!!], texts.points(it.points)) }
+            listOfNotNull(previous, turn).joinToString(" ")
         }
-        GamePhase.AWAITING_SUIT -> "Presa al buio finita"
-        GamePhase.FINISHED -> "Partita finita"
+        GamePhase.AWAITING_SUIT -> texts(R.string.blind_trick_over)
+        GamePhase.FINISHED -> texts(R.string.game_over)
     }
     Text(
-        message ?: status,
+        refusal?.let(texts::refusal) ?: status,
         modifier.padding(end = 8.dp),
         maxLines = 2,
         overflow = TextOverflow.Ellipsis,
-        color = if (message != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+        color = if (refusal != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
         fontWeight = FontWeight.Medium,
     )
 }
@@ -316,9 +321,10 @@ private fun PlayGrid(game: Game, viewModel: GameViewModel) {
 
 @Composable
 private fun SuitDeclaration(game: Game, viewModel: GameViewModel) {
+    val texts = LocalTexts.current
     Column(Modifier.padding(horizontal = 4.dp)) {
         Text(
-            "Che seme dichiara ${game.setup.players[game.setup.caller]}?",
+            texts(R.string.which_suit, texts.player(game.setup.players[game.setup.caller])),
             Modifier.padding(bottom = 8.dp),
             style = MaterialTheme.typography.titleLarge,
         )
@@ -330,21 +336,25 @@ private fun SuitDeclaration(game: Game, viewModel: GameViewModel) {
 private fun Result(game: Game, viewModel: GameViewModel) {
     val setup = game.setup
     val holder = game.partnerKnowledge.holder ?: return
-    val caller = setup.players[setup.caller]
-    val points = game.callerSidePoints(holder)
-    val side = if (holder == setup.caller) "$caller, da solo," else "$caller e ${setup.players[holder]}"
-    val verb = if (holder == setup.caller) "ha fatto" else "hanno fatto"
+    val texts = LocalTexts.current
+    val caller = texts.player(setup.players[setup.caller])
+    val points = texts.points(game.callerSidePoints(holder))
+    val result = if (holder == setup.caller) {
+        texts(R.string.result_alone, caller, points, setup.target)
+    } else {
+        texts(R.string.result_pair, caller, texts.player(setup.players[holder]), points, setup.target)
+    }
     Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
-            if (game.callerSideWon == true) "Vince il chiamante!" else "Vincono gli avversari!",
+            texts(if (game.callerSideWon == true) R.string.caller_wins else R.string.opponents_win),
             style = MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.primary,
             fontWeight = FontWeight.Bold,
         )
-        Text("$side $verb $points punti su ${setup.target} necessari.", style = MaterialTheme.typography.bodyLarge)
-        FilledTonalButton(onClick = { viewModel.closeGame() }) { Text("Nuova partita") }
+        Text(result, style = MaterialTheme.typography.bodyLarge)
+        FilledTonalButton(onClick = { viewModel.closeGame() }) { Text(texts(R.string.new_game)) }
         Text(
-            "La partita resta nell'archivio, da cui puoi esportarla.",
+            texts(R.string.result_archived),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyMedium,
         )
@@ -354,15 +364,16 @@ private fun Result(game: Game, viewModel: GameViewModel) {
 @Composable
 private fun PlayerDialog(game: Game, playIndex: Int, onSelect: (Int) -> Unit, onDismiss: () -> Unit) {
     val play = game.plays.getOrNull(playIndex) ?: return
+    val texts = LocalTexts.current
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Chi ha giocato ${play.card.label}?") },
+        title = { Text(texts(R.string.who_played, texts.card(play.card))) },
         text = {
-            Choices(game.setup.players.indices.toList(), play.player, game.setup.players::get) {
+            Choices(game.setup.players.indices.toList(), play.player, { texts.player(game.setup.players[it]) }) {
                 onDismiss()
                 if (it != play.player) onSelect(it)
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Chiudi") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(texts(R.string.close)) } },
     )
 }

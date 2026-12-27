@@ -10,8 +10,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
@@ -20,11 +22,38 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import io.github.dottorbooom.trovailsocio.LocalTexts
+import io.github.dottorbooom.trovailsocio.R
 import io.github.dottorbooom.trovailsocio.engine.Suit
-import io.github.dottorbooom.trovailsocio.label
+import io.github.dottorbooom.trovailsocio.suit
+
+/** One line whose letters get smaller, if needed, to show the whole [text]. */
+@Composable
+fun OneLineText(
+    text: String,
+    modifier: Modifier = Modifier,
+    style: TextStyle = LocalTextStyle.current,
+    color: Color = Color.Unspecified,
+    fontWeight: FontWeight? = null,
+) {
+    Text(
+        text,
+        modifier,
+        color = color,
+        autoSize = TextAutoSize.StepBased(minFontSize = 7.sp, maxFontSize = style.fontSize, stepSize = 0.5.sp),
+        fontWeight = fontWeight,
+        overflow = TextOverflow.Ellipsis,
+        maxLines = 1,
+        style = style,
+    )
+}
 
 @Composable
 fun Section(title: String, content: @Composable () -> Unit) {
@@ -48,13 +77,14 @@ fun <T> Choices(options: List<T>, selected: T?, label: (T) -> String, onSelect: 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SuitChoices(selected: Suit?, onSelect: (Suit) -> Unit) {
+    val texts = LocalTexts.current
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Suit.entries.forEach { suit ->
             FilterChip(
                 selected = suit == selected,
                 onClick = { onSelect(suit) },
                 leadingIcon = { SuitIcon(suit, 22.dp) },
-                label = { Text(suit.label.replaceFirstChar(Char::uppercase)) },
+                label = { Text(texts.suit(suit).replaceFirstChar(Char::uppercase)) },
             )
         }
     }
@@ -103,6 +133,6 @@ fun ConfirmDialog(title: String, text: String, confirm: String, onConfirm: () ->
                 onConfirm()
             }) { Text(confirm) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Annulla") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(LocalTexts.current(R.string.cancel)) } },
     )
 }

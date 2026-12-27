@@ -25,16 +25,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import io.github.dottorbooom.trovailsocio.CalledCardQuestion
+import io.github.dottorbooom.trovailsocio.LocalTexts
 import io.github.dottorbooom.trovailsocio.Preferences
+import io.github.dottorbooom.trovailsocio.R
 import io.github.dottorbooom.trovailsocio.RANKS_AS_SHOWN
 import io.github.dottorbooom.trovailsocio.calledCardQuestion
+import io.github.dottorbooom.trovailsocio.defaultPlayerName
 import io.github.dottorbooom.trovailsocio.engine.Card
 import io.github.dottorbooom.trovailsocio.engine.DEFAULT_TARGET
 import io.github.dottorbooom.trovailsocio.engine.GameRules
@@ -46,8 +47,9 @@ import io.github.dottorbooom.trovailsocio.engine.Rank
 import io.github.dottorbooom.trovailsocio.engine.Suit
 import io.github.dottorbooom.trovailsocio.engine.TOTAL_POINTS
 import io.github.dottorbooom.trovailsocio.exclusionNote
-import io.github.dottorbooom.trovailsocio.label
-import io.github.dottorbooom.trovailsocio.labelWithArticle
+import io.github.dottorbooom.trovailsocio.players
+import io.github.dottorbooom.trovailsocio.rank
+import io.github.dottorbooom.trovailsocio.theCard
 
 private const val STEPS = 3
 
@@ -69,12 +71,14 @@ fun SetupScreen(
     onArchive: () -> Unit,
     onStart: (GameSetup, isTest: Boolean) -> Unit,
 ) {
+    val texts = LocalTexts.current
     var step by rememberSaveable { mutableIntStateOf(0) }
     var hand by remember { mutableStateOf(emptySet<Card>()) }
     var call by remember { mutableStateOf(Call()) }
     var isTest by rememberSaveable { mutableStateOf(false) }
     var showRules by rememberSaveable { mutableStateOf(false) }
-    val players = preferences.players.mapIndexed { seat, name -> name.trim().ifEmpty { "Giocatore ${seat + 1}" } }
+    val players = preferences.players.mapIndexed { seat, name -> name.trim().ifEmpty { defaultPlayerName(seat) } }
+    val shownPlayers = texts.players(players)
     val rules = preferences.rules
     val me = preferences.me
 
@@ -87,30 +91,26 @@ fun SetupScreen(
     val calledCard = if (rank == null || suit == null || blind) null else Card(rank, suit)
     val question = calledCardQuestion(me, call.caller, hand, calledCard, call.ruledOut)
     val missing = when {
-        step == 1 && me != null && hand.isNotEmpty() && hand.size != HAND_SIZE -> "Scegli $HAND_SIZE carte, oppure nessuna"
-        step == 2 && call.caller == null -> "Scegli chi ha chiamato"
-        step == 2 && call.rank == null -> "Scegli il valore chiamato"
-        step == 2 && call.suit == null && !blind -> "Scegli il seme"
-        step == 2 && call.opener == null -> "Scegli chi apre"
+        step == 1 && me != null && hand.isNotEmpty() && hand.size != HAND_SIZE -> texts(R.string.hand_incomplete, HAND_SIZE)
+        step == 2 && call.caller == null -> texts(R.string.choose_caller)
+        step == 2 && call.rank == null -> texts(R.string.choose_rank)
+        step == 2 && call.suit == null && !blind -> texts(R.string.choose_suit)
+        step == 2 && call.opener == null -> texts(R.string.choose_leader)
         else -> null
     }
 
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 16.dp)) {
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                listOf("Giocatori", "Io e le mie carte", "La chiamata")[step],
-                Modifier.weight(1f),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-            )
-            if (step == 0) TextButton(onClick = onArchive) { Text("Archivio") }
-            TextButton(onClick = { showRules = true }) { Text("Regole") }
+        val title = listOf(R.string.players_title, R.string.hand_title, R.string.call_title)[step]
+        TopBar(texts(title), Modifier.padding(top = 8.dp)) {
+            if (step == 0) TextButton(onClick = onArchive) { Text(texts(R.string.archive)) }
+            TextButton(onClick = { showRules = true }) { Text(texts(R.string.rules)) }
+            LanguageButton(preferences.language) { onPreferences(preferences.copy(language = it)) }
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             when (step) {
                 0 -> PlayersStep(preferences, onPreferences)
                 1 -> HandStep(
-                    players, me, hand,
+                    shownPlayers, me, hand,
                     onMe = {
                         // The answer was somebody else's.
                         if (it != me) call = call.copy(ruledOut = null)
@@ -120,9 +120,9 @@ fun SetupScreen(
                     hand = if (card in hand) hand - card else if (hand.size < HAND_SIZE) hand + card else hand
                 }
                 else -> {
-                    CallStep(players, rules, call, blind) { call = it }
+                    CallStep(shownPlayers, rules, call, blind) { call = it }
                     if (calledCard != null) CalledCardAnswer(question, calledCard, call.ruledOut) { call = call.copy(ruledOut = it) }
-                    Section("Archivio") { Toggle("Partita di prova", isTest) { isTest = it } }
+                    Section(texts(R.string.archive)) { Toggle(texts(R.string.trial_game), isTest) { isTest = it } }
                 }
             }
         }
@@ -133,7 +133,7 @@ fun SetupScreen(
             style = MaterialTheme.typography.bodyMedium,
         )
         Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (step > 0) OutlinedButton(onClick = { step-- }, Modifier.height(52.dp)) { Text("Indietro") }
+            if (step > 0) OutlinedButton(onClick = { step-- }, Modifier.height(52.dp)) { Text(texts(R.string.back)) }
             Button(
                 onClick = {
                     if (step < STEPS - 1) {
@@ -159,16 +159,17 @@ fun SetupScreen(
                 },
                 Modifier.weight(1f).height(52.dp),
                 enabled = missing == null,
-            ) { Text(if (step < STEPS - 1) "Avanti" else "Inizia la partita") }
+            ) { Text(texts(if (step < STEPS - 1) R.string.next else R.string.start_game)) }
         }
     }
 }
 
 @Composable
 private fun PlayersStep(preferences: Preferences, onPreferences: (Preferences) -> Unit) {
-    val turns = if (preferences.rules.direction == PlayDirection.CLOCKWISE) "in senso orario" else "in senso antiorario"
+    val texts = LocalTexts.current
+    val isClockwise = preferences.rules.direction == PlayDirection.CLOCKWISE
     Text(
-        "Inserisci i nomi nell'ordine in cui siete seduti, girando in senso orario (visti dall'alto). Il gioco poi gira $turns.",
+        texts(if (isClockwise) R.string.players_hint_clockwise else R.string.players_hint_counterclockwise),
         Modifier.padding(vertical = 8.dp),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -179,7 +180,7 @@ private fun PlayersStep(preferences: Preferences, onPreferences: (Preferences) -
                 onPreferences(preferences.copy(players = preferences.players.mapIndexed { i, old -> if (i == seat) name.take(16) else old }))
             },
             modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-            label = { Text("Giocatore ${seat + 1}") },
+            label = { Text(texts(R.string.player_default, seat + 1)) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(
                 capitalization = KeyboardCapitalization.Words,
@@ -191,14 +192,15 @@ private fun PlayersStep(preferences: Preferences, onPreferences: (Preferences) -
 
 @Composable
 private fun HandStep(players: List<String>, me: Int?, hand: Set<Card>, onMe: (Int?) -> Unit, onToggle: (Card) -> Unit) {
-    Section("Chi sei?") {
-        Choices(players.indices.toList() + null, me, { seat -> seat?.let(players::get) ?: "Solo osservatore" }, onMe)
+    val texts = LocalTexts.current
+    Section(texts(R.string.who_are_you)) {
+        Choices(players.indices.toList() + null, me, { seat -> seat?.let(players::get) ?: texts(R.string.observer) }, onMe)
     }
     if (me == null) return
     val highlight = MaterialTheme.colorScheme.primary
-    Section("Le tue carte: ${hand.size} di $HAND_SIZE") {
+    Section(texts(R.string.my_cards, hand.size, HAND_SIZE)) {
         Text(
-            "Facoltative, ma la stima migliora molto.",
+            texts(R.string.my_cards_hint),
             Modifier.padding(bottom = 8.dp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -212,21 +214,22 @@ private fun HandStep(players: List<String>, me: Int?, hand: Set<Card>, onMe: (In
 
 @Composable
 private fun CallStep(players: List<String>, rules: GameRules, call: Call, blind: Boolean, onChange: (Call) -> Unit) {
+    val texts = LocalTexts.current
     val seats = players.indices.toList()
-    Section("Chi ha chiamato?") { Choices(seats, call.caller, players::get) { onChange(call.copy(caller = it)) } }
-    Section("Valore chiamato") {
-        Choices(RANKS_AS_SHOWN, call.rank, { it.label.replaceFirstChar(Char::uppercase) }) { rank ->
+    Section(texts(R.string.who_called)) { Choices(seats, call.caller, players::get) { onChange(call.copy(caller = it)) } }
+    Section(texts(R.string.called_rank)) {
+        Choices(RANKS_AS_SHOWN, call.rank, { texts.rank(it).replaceFirstChar(Char::uppercase) }) { rank ->
             val canRaise = rank == Rank.TWO || !rules.raiseOnlyOnTwo
             onChange(call.copy(rank = rank, target = if (canRaise) call.target else DEFAULT_TARGET))
         }
     }
     if (call.rank == Rank.TWO || !rules.raiseOnlyOnTwo) {
-        Section("Punti da fare") { Stepper(call.target, DEFAULT_TARGET..TOTAL_POINTS) { onChange(call.copy(target = it)) } }
+        Section(texts(R.string.points_needed)) { Stepper(call.target, DEFAULT_TARGET..TOTAL_POINTS) { onChange(call.copy(target = it)) } }
     }
-    Section("Seme") {
+    Section(texts(R.string.suit)) {
         if (blind) {
             Text(
-                "Prima presa al buio: il seme te lo chiedo dopo le prime 5 carte.",
+                texts(R.string.suit_after_blind),
                 Modifier.padding(vertical = 8.dp),
                 color = MaterialTheme.colorScheme.primary,
             )
@@ -234,22 +237,23 @@ private fun CallStep(players: List<String>, rules: GameRules, call: Call, blind:
             SuitChoices(call.suit) { onChange(call.copy(suit = it)) }
         }
     }
-    Section("Chi apre?") { Choices(seats, call.opener, players::get) { onChange(call.copy(opener = it)) } }
+    Section(texts(R.string.who_leads)) { Choices(seats, call.opener, players::get) { onChange(call.copy(opener = it)) } }
 }
 
 /** Only the app knows the answer: the other players are still judged as if they did not. */
 @Composable
 private fun CalledCardAnswer(question: CalledCardQuestion, calledCard: Card, ruledOut: Card?, onChange: (Card?) -> Unit) {
+    val texts = LocalTexts.current
     val note = when (question) {
         CalledCardQuestion.NONE -> return
-        CalledCardQuestion.ASK -> exclusionNote(isCaller = false)
-        CalledCardQuestion.ASK_CALLER -> exclusionNote(isCaller = true)
+        CalledCardQuestion.ASK -> texts.exclusionNote(isCaller = false)
+        CalledCardQuestion.ASK_CALLER -> texts.exclusionNote(isCaller = true)
         CalledCardQuestion.CONTRADICTED_BY_HAND ->
-            "Avevi indicato di non avere ${calledCard.labelWithArticle}, ma è tra le tue carte: vale la tua mano."
+            texts(R.string.lack_contradicted_by_hand, texts.theCard(calledCard))
     }
-    Section("La carta chiamata") {
+    Section(texts(R.string.called_card)) {
         if (question != CalledCardQuestion.CONTRADICTED_BY_HAND) {
-            Toggle("Non ho ${calledCard.labelWithArticle}", ruledOut == calledCard) { onChange(calledCard.takeIf { _ -> it }) }
+            Toggle(texts(R.string.i_lack, texts.theCard(calledCard)), ruledOut == calledCard) { onChange(calledCard.takeIf { _ -> it }) }
         }
         Text(
             note,

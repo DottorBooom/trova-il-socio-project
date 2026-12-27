@@ -65,21 +65,6 @@ class EstimateTimelineDecompositionTest {
     }
 
     @Test
-    fun `changes are described in Italian`() {
-        val play = Play(carla, card("5D"))
-        fun shift(slot: Double, info: Double, kind: ShiftKind = ShiftKind.EVIDENCE) =
-            Shift(0, play, PlayEffect.LEADS, false, slot + info, slot, info, kind)
-        assertEquals("−5,0% (−2,8% ha una carta in meno, −2,2% giocata)", shift(-0.028, -0.022).describeChange(names, carla))
-        assertEquals("+3,0% (+1,0% Carla ha una carta in meno, +2,0% giocata)", shift(0.01, 0.02).describeChange(names, elena))
-        assertEquals("+4,0%", shift(0.0, 0.04).describeChange(names, carla))
-        assertEquals("+4,0% (effetto indiretto)", shift(0.0, 0.04).describeChange(names, elena))
-        assertEquals("−7,0% (certo)", shift(0.0, -0.07, ShiftKind.CERTAINTY).describeChange(names, elena))
-        assertEquals("0,0% (−2,0% ha una carta in meno, +2,0% giocata)", shift(-0.02, 0.0199).describeChange(names, carla))
-        val declared = shift(-0.03, -0.04).copy(isBlind = true, declaredSuit = Suit.COPPE)
-        assertEquals("−7,0% (−3,0% Carla ha una carta in meno, −4,0% dichiarazione)", declared.describeChange(names, carla))
-    }
-
-    @Test
     fun `after a blind trick the change is put down to the declaration, not to the fifth card`() {
         val blind = Game.start(blindSetup()).playAll("4D AD 2S 3D 7S")
         fun shiftsOf(game: Game, seat: Int) = game.shifts(EstimateTimeline(PartnerEstimator(config)).update(game), seat)

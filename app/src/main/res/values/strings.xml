@@ -1,3 +1,234 @@
-<resources>
-    <string name="app_name">Trova il socio</string>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Languages -->
+    <string name="app_name" translatable="false">Trova il socio</string>
+    <string name="language">Language</string>
+    <string name="language_system">System</string>
+    <string name="language_italian" translatable="false">Italiano</string>
+    <string name="language_english" translatable="false">English</string>
+
+    <!-- Common buttons -->
+    <string name="cancel">Cancel</string>
+    <string name="undo">Undo</string>
+    <string name="close">Close</string>
+    <string name="done">Done</string>
+    <string name="back">Back</string>
+    <string name="next">Next</string>
+    <string name="skip">Skip</string>
+    <string name="archive">Archive</string>
+    <string name="rules">Rules</string>
+    <string name="new_game">New game</string>
+    <string name="trial_game">Test game</string>
+
+    <!-- Cards -->
+    <string name="suit_coins">coins</string>
+    <string name="suit_cups">cups</string>
+    <string name="suit_swords">swords</string>
+    <string name="suit_clubs">clubs</string>
+    <string name="rank_ace">ace</string>
+    <string name="rank_king">king</string>
+    <string name="rank_knight">knight</string>
+    <string name="rank_jack">jack</string>
+    <string name="mark_ace">A</string>
+    <string name="mark_king">K</string>
+    <string name="mark_knight">N</string>
+    <string name="mark_jack">J</string>
+    <string name="card">%1$s of %2$s</string>
+    <string name="the_card">the %1$s</string>
+    <string name="the_ace">the %1$s</string>
+    <string name="the_called_card">the called card</string>
+    <string name="legend_title" translatable="false">Italian cards</string>
+    <string name="legend_suits" translatable="false">Cups = Coppe, Coins = Denari, Swords = Spade, Clubs = Bastoni</string>
+    <string name="legend_ranks" translatable="false">Jack (J) = Fante, Knight (N) = Cavallo, King (K) = Re</string>
+
+    <!-- Players -->
+    <string name="players_title">Players</string>
+    <string name="players_hint_clockwise">Enter the names in the order you are sitting, going clockwise (seen from above). Play then goes clockwise.</string>
+    <string name="players_hint_counterclockwise">Enter the names in the order you are sitting, going clockwise (seen from above). Play then goes counterclockwise.</string>
+    <string name="player_default">Player %1$d</string>
+    <string name="player_me">%1$s (me)</string>
+    <string name="player_alone">%1$s alone</string>
+    <string name="alone_player">Alone (%1$s)</string>
+
+    <!-- My cards -->
+    <string name="hand_title">Me and my cards</string>
+    <string name="who_are_you">Who are you?</string>
+    <string name="observer">Just watching</string>
+    <string name="my_cards">Your cards: %1$d of %2$d</string>
+    <string name="my_cards_hint">Optional, but they make the estimate much better.</string>
+    <string name="hand_incomplete" tools:ignore="PluralsCandidate">Choose %1$d cards, or none</string>
+
+    <!-- The call -->
+    <string name="call_title">The call</string>
+    <string name="who_called">Who called?</string>
+    <string name="called_rank">Rank called</string>
+    <string name="points_needed">Points needed</string>
+    <string name="suit">Suit</string>
+    <string name="suit_after_blind">Blind first trick: you will enter the suit after the first 5 cards.</string>
+    <string name="who_leads">Who leads?</string>
+    <string name="start_game">Start the game</string>
+    <string name="choose_caller">Choose who called</string>
+    <string name="choose_rank">Choose the rank called</string>
+    <string name="choose_suit">Choose the suit</string>
+    <string name="choose_leader">Choose who leads</string>
+
+    <!-- "I don't have the called card" -->
+    <string name="called_card">The called card</string>
+    <string name="i_lack">I don\'t have %1$s</string>
+    <string name="lack_note">This rules you out as the partner. The other players do not know it.</string>
+    <string name="lack_note_caller">This rules out that you play alone. The other players do not know it.</string>
+    <string name="lack_question">If you don\'t have %1$s you can tell the app. %2$s If you do have the card, or would rather not say, skip.</string>
+    <string name="lack_contradicted_by_hand">You said you don\'t have %1$s, but it is among your cards: your hand counts.</string>
+    <string name="contradiction_title">Do you have the called card?</string>
+    <string name="contradiction_text">You said you don\'t have %1$s, but this would mean that you do.</string>
+    <string name="i_had_it">I had it</string>
+
+    <!-- The game -->
+    <string name="tab_game">Game</string>
+    <string name="tab_tricks">Tricks</string>
+    <string name="tab_count">Count</string>
+    <string name="tab_why">Why</string>
+    <string name="new_short">New</string>
+    <string name="call_summary">%1$s calls the %2$s · %3$d</string>
+    <string name="call_summary_blind">%1$s calls the %2$s, blind · %3$d</string>
+    <string name="winning">winning</string>
+    <string name="has_won">won it</string>
+    <string name="your_turn">Your turn</string>
+    <string name="turn_of">%1$s to play</string>
+    <string name="last_trick">%1$s won %2$s.</string>
+    <string name="blind_trick_over">The blind trick is over</string>
+    <string name="game_over">The game is over</string>
+    <string name="which_suit">Which suit does %1$s declare?</string>
+    <string name="who_played">Who played the %1$s?</string>
+    <string name="caller_wins">The caller wins!</string>
+    <string name="opponents_win">The opponents win!</string>
+    <string name="result_alone">%1$s, alone, made %2$s. The target was %3$d.</string>
+    <string name="result_pair">%1$s and %2$s made %3$s. The target was %4$d.</string>
+    <string name="result_archived">The game stays in the archive, where you can export it.</string>
+    <plurals name="points">
+        <item quantity="one">%1$d point</item>
+        <item quantity="other">%1$d points</item>
+    </plurals>
+
+    <!-- Closing a game -->
+    <string name="close_without_trick">There is no complete trick yet: this game will be lost. The names stay saved.</string>
+    <string name="close_to_archive">This game will be closed and kept in the archive.</string>
+    <string name="who_was_partner">Who was the partner?</string>
+    <string name="who_was_partner_note">The game will be closed and kept in the archive. You can change the answer later.</string>
+    <string name="skip_unknown">Skip / not sure</string>
+
+    <!-- Moves refused -->
+    <string name="move_already_played">This card has already been played</string>
+    <string name="move_player_already_in_trick">This player has already played in this trick</string>
+    <string name="move_not_in_my_hand">It is your turn, but this card is not in your hand</string>
+    <string name="move_in_my_hand">This card is in your hand</string>
+    <string name="move_suit_not_declared">First enter the suit declared</string>
+    <string name="move_declaration_not_expected">The suit is declared after the first trick</string>
+    <string name="move_game_finished">The game is over</string>
+    <string name="move_invalid_correction">This correction is not valid</string>
+    <string name="move_called_card_ruled_out">You said you don\'t have the called card</string>
+
+    <!-- Tricks -->
+    <string name="tricks_hint">The tricks will appear here, the latest first.</string>
+    <string name="trick_won">Trick %1$d: %2$s wins %3$s</string>
+    <string name="trick_undecided">Trick %1$d: the suit will decide</string>
+    <string name="trick_in_progress">Trick %1$d: in progress</string>
+
+    <!-- Count -->
+    <string name="points_won">Points won</string>
+    <string name="teams">Sides</string>
+    <string name="caller_and_partner">Caller and partner</string>
+    <string name="opponents">Opponents</string>
+    <string name="points_of">%1$d of %2$d</string>
+    <string name="points_of_about">about %1$d of %2$d</string>
+    <string name="points_about">about %1$d</string>
+    <string name="teams_estimated">Estimated: the partner is not certain yet.</string>
+    <string name="trumps_out">Trumps still out</string>
+    <string name="loads_out">Aces and threes still out</string>
+    <string name="cards_out">%1$s: %2$d</string>
+    <string name="cards_out_and_mine">%1$s: %2$d (and %3$d in your hand)</string>
+    <string name="suit_not_declared">The suit has not been declared yet.</string>
+    <string name="cards_left">Cards still to be played: %1$d</string>
+    <string name="cards_left_mine">Of which yours: %1$d</string>
+
+    <!-- Why -->
+    <string name="calculating">Working it out…</string>
+    <string name="why_hint">Each card played leaves one fewer place where the called card can hide. The rest of the change depends on which card was chosen.</string>
+    <string name="why_nothing">No play has moved the estimate much yet.</string>
+    <string name="certain_not_in_hand">The called card is not in your hand.</string>
+    <string name="certain_i_lack_it">You said you don\'t have the called card.</string>
+    <string name="certain_played">Played the called card: this is certain.</string>
+    <string name="certain_in_hand">The called card is in your hand.</string>
+    <string name="certain_nobody_else">Nobody else can have the called card.</string>
+    <string name="play_leads">%1$s led the %2$s</string>
+    <string name="play_beats_caller">%1$s beat %3$s with the %2$s</string>
+    <string name="play_beats_other">%1$s took the lead with the %2$s while %3$s was not winning</string>
+    <string name="play_beats_other_by_caller">%1$s took the lead with the %2$s while the caller was not winning</string>
+    <string name="play_load_to_caller">%1$s put the %2$s on the trick %3$s was winning</string>
+    <string name="play_points_to_caller">%1$s gave the %2$s (%4$s) to %3$s</string>
+    <string name="play_nothing_to_caller">%1$s left the trick to %3$s without giving points (%2$s)</string>
+    <string name="play_load_to_other">%1$s put the %2$s on a trick an opponent of %3$s was winning</string>
+    <string name="play_points_to_other">%1$s gave the %2$s (%4$s) to an opponent of %3$s</string>
+    <string name="play_nothing_to_other">%1$s played the worthless %2$s on a trick an opponent of %3$s was winning</string>
+    <string name="play_load_to_other_by_caller">%1$s put the %2$s on a trick an opponent was winning</string>
+    <string name="play_points_to_other_by_caller">%1$s gave the %2$s (%3$s) to an opponent</string>
+    <string name="play_nothing_to_other_by_caller">%1$s played the worthless %2$s on a trick an opponent was winning</string>
+    <string name="play_last">Playing last, %1$s</string>
+    <string name="play_blind">%1$s played the %2$s blind</string>
+    <string name="play_declared">%1$s declared %2$s after the blind trick</string>
+    <string name="change">%1$s: %2$s</string>
+    <string name="change_certain">%1$s (certain)</string>
+    <string name="change_indirect">%1$s (indirect effect)</string>
+    <string name="change_own">%1$s (%2$s for having one card fewer, %3$s for the card played)</string>
+    <string name="change_other">%1$s (%2$s because %4$s has one card fewer, %3$s for the card played)</string>
+    <string name="change_declared">%1$s (%2$s because %4$s has one card fewer, %3$s for the suit declared)</string>
+    <string name="last_estimate">Last estimate: %1$s · %2$s</string>
+    <string name="time_under_1_ms">under 1 ms</string>
+    <string name="time_ms" translatable="false">%1$d ms</string>
+    <string name="not_sampled">no simulation</string>
+    <string name="sampled" translatable="false">N %1$,d · ESS %2$,d</string>
+
+    <!-- Rules -->
+    <string name="rules_title">Table rules</string>
+    <string name="direction">Direction of play</string>
+    <string name="clockwise">Clockwise</string>
+    <string name="counterclockwise">Counterclockwise</string>
+    <string name="raise_only_on_two">Above 61 only when calling the 2</string>
+    <string name="blind_first_trick">Blind first trick</string>
+    <string name="blind_never">Never</string>
+    <string name="blind_on_two">With the 2</string>
+    <string name="blind_always">Always</string>
+    <string name="blind_from">With the 2, from this many points:</string>
+    <string name="trump_in_blind">Trumps count in the blind trick too</string>
+    <string name="alone_prior" formatted="false">How often callers call their own card (%)</string>
+
+    <!-- Archive -->
+    <string name="archive_loading">Loading the games…</string>
+    <string name="archive_empty">Games closed with at least one complete trick appear here.</string>
+    <plurals name="archive_count">
+        <item quantity="one">%1$d game (at most %2$d are kept: beyond that, the oldest are deleted). Names stay on the phone: in exported files the players are G1-G5.</item>
+        <item quantity="other">%1$d games (at most %2$d are kept: beyond that, the oldest are deleted). Names stay on the phone: in exported files the players are G1-G5.</item>
+    </plurals>
+    <string name="share">Share</string>
+    <string name="save">Save</string>
+    <string name="delete">Delete</string>
+    <string name="share_all">Share all</string>
+    <string name="save_all">Save all</string>
+    <string name="delete_all">Delete all</string>
+    <string name="delete_all_text">All the games in the archive will be deleted. This cannot be undone.</string>
+    <string name="delete_game">Delete game</string>
+    <string name="delete_game_text">The game will be deleted from the archive. This cannot be undone.</string>
+    <string name="unknown">Not sure</string>
+    <string name="save_interrupted">Saving was interrupted: try again</string>
+    <string name="saved">File saved</string>
+    <string name="save_failed">The file could not be saved</string>
+    <string name="no_app_to_save">There is no app on this phone to save files with</string>
+    <string name="share_failed">The file could not be prepared</string>
+    <string name="outcome_unknown">Partner unknown</string>
+    <string name="outcome_alone">%1$s was alone</string>
+    <string name="outcome_partner">Partner: %1$s</string>
+    <string name="outcome_told">%1$s (as you said)</string>
+    <string name="date_unknown">Unknown date</string>
+    <string name="note_interrupted">unfinished</string>
+    <string name="note_corrected">corrected</string>
+    <string name="note_trial">test</string>
 </resources>

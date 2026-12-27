@@ -2,7 +2,7 @@
 
 An Android app for *briscola chiamata*, the five-player version of the Italian card game Briscola. Tap each card as it is played and the app estimates how likely every player is to be the caller's secret partner.
 
-The app is in Italian, works offline and needs no permissions or account.
+The app speaks Italian and English, works offline and needs no permissions or account.
 
 ## Install it on Android
 
@@ -32,6 +32,10 @@ The other tabs show the past tricks, the cards and points still out, and why the
 - **Names stay on the phone.** In the files the players are `G1` to `G5`, and `G1` is whoever led the first trick.
 - **Games are not copied to a new phone,** neither by Android's transfer nor by a cloud backup. Export them first if you want to keep them.
 - **Several games together say a little more.** Each file tells which seat was yours. If the table does not change places, the other players can be followed from game to game by how many seats clockwise they are from you.
+
+## What is new in 1.3.0
+
+**The app is now in English too.** It follows the language of the phone: Italian if the phone is in Italian, English otherwise. The globe at the top right changes it at any time, even during a game. The buttons named on this page are the Italian ones. The estimates and the exported files are the same in both languages.
 
 ## What is new in 1.2.0
 

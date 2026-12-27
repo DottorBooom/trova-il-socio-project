@@ -1,0 +1,228 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Languages -->
+    <string name="language">Lingua</string>
+    <string name="language_system">Sistema</string>
+
+    <!-- Common buttons -->
+    <string name="cancel">Annulla</string>
+    <string name="undo">Annulla</string>
+    <string name="close">Chiudi</string>
+    <string name="done">Fatto</string>
+    <string name="back">Indietro</string>
+    <string name="next">Avanti</string>
+    <string name="skip">Salta</string>
+    <string name="archive">Archivio</string>
+    <string name="rules">Regole</string>
+    <string name="new_game">Nuova partita</string>
+    <string name="trial_game">Partita di prova</string>
+
+    <!-- Cards -->
+    <string name="suit_coins">denari</string>
+    <string name="suit_cups">coppe</string>
+    <string name="suit_swords">spade</string>
+    <string name="suit_clubs">bastoni</string>
+    <string name="rank_ace">asso</string>
+    <string name="rank_king">re</string>
+    <string name="rank_knight">cavallo</string>
+    <string name="rank_jack">fante</string>
+    <string name="mark_ace">A</string>
+    <string name="mark_king">R</string>
+    <string name="mark_knight">C</string>
+    <string name="mark_jack">F</string>
+    <string name="card">%1$s di %2$s</string>
+    <string name="the_card">il %1$s</string>
+    <string name="the_ace">l\'%1$s</string>
+    <string name="the_called_card">la carta chiamata</string>
+
+    <!-- Players -->
+    <string name="players_title">Giocatori</string>
+    <string name="players_hint_clockwise">Inserisci i nomi nell\'ordine in cui siete seduti, girando in senso orario (visti dall\'alto). Il gioco poi gira in senso orario.</string>
+    <string name="players_hint_counterclockwise">Inserisci i nomi nell\'ordine in cui siete seduti, girando in senso orario (visti dall\'alto). Il gioco poi gira in senso antiorario.</string>
+    <string name="player_default">Giocatore %1$d</string>
+    <string name="player_me">%1$s (io)</string>
+    <string name="player_alone">%1$s da solo</string>
+    <string name="alone_player">Da solo (%1$s)</string>
+
+    <!-- My cards -->
+    <string name="hand_title">Io e le mie carte</string>
+    <string name="who_are_you">Chi sei?</string>
+    <string name="observer">Solo osservatore</string>
+    <string name="my_cards">Le tue carte: %1$d di %2$d</string>
+    <string name="my_cards_hint">Facoltative, ma la stima migliora molto.</string>
+    <string name="hand_incomplete" tools:ignore="PluralsCandidate">Scegli %1$d carte, oppure nessuna</string>
+
+    <!-- The call -->
+    <string name="call_title">La chiamata</string>
+    <string name="who_called">Chi ha chiamato?</string>
+    <string name="called_rank">Valore chiamato</string>
+    <string name="points_needed">Punti da fare</string>
+    <string name="suit">Seme</string>
+    <string name="suit_after_blind">Prima presa al buio: il seme te lo chiedo dopo le prime 5 carte.</string>
+    <string name="who_leads">Chi apre?</string>
+    <string name="start_game">Inizia la partita</string>
+    <string name="choose_caller">Scegli chi ha chiamato</string>
+    <string name="choose_rank">Scegli il valore chiamato</string>
+    <string name="choose_suit">Scegli il seme</string>
+    <string name="choose_leader">Scegli chi apre</string>
+
+    <!-- "I don't have the called card" -->
+    <string name="called_card">La carta chiamata</string>
+    <string name="i_lack">Non ho %1$s</string>
+    <string name="lack_note">Ti esclude dai possibili soci. Gli altri giocatori non lo sanno.</string>
+    <string name="lack_note_caller">Esclude che tu giochi da solo. Gli altri giocatori non lo sanno.</string>
+    <string name="lack_question">Se non hai %1$s puoi dirlo all\'app. %2$s Se ce l\'hai, o preferisci non dirlo, salta.</string>
+    <string name="lack_contradicted_by_hand">Avevi indicato di non avere %1$s, ma è tra le tue carte: vale la tua mano.</string>
+    <string name="contradiction_title">Hai la carta chiamata?</string>
+    <string name="contradiction_text">Hai indicato di non avere %1$s, ma così risulterebbe in mano tua.</string>
+    <string name="i_had_it">Ce l\'avevo io</string>
+
+    <!-- The game -->
+    <string name="tab_game">Partita</string>
+    <string name="tab_tricks">Prese</string>
+    <string name="tab_count">Conteggio</string>
+    <string name="tab_why">Perché</string>
+    <string name="new_short">Nuova</string>
+    <string name="call_summary">%1$s chiama %2$s · %3$d</string>
+    <string name="call_summary_blind">%1$s chiama %2$s al buio · %3$d</string>
+    <string name="winning">vince</string>
+    <string name="has_won">ha preso</string>
+    <string name="your_turn">Tocca a te</string>
+    <string name="turn_of">Tocca a %1$s</string>
+    <string name="last_trick">%1$s ha preso %2$s.</string>
+    <string name="blind_trick_over">Presa al buio finita</string>
+    <string name="game_over">Partita finita</string>
+    <string name="which_suit">Che seme dichiara %1$s?</string>
+    <string name="who_played">Chi ha giocato %1$s?</string>
+    <string name="caller_wins">Vince il chiamante!</string>
+    <string name="opponents_win">Vincono gli avversari!</string>
+    <string name="result_alone">%1$s, da solo, ha fatto %2$s su %3$d necessari.</string>
+    <string name="result_pair">%1$s e %2$s hanno fatto %3$s su %4$d necessari.</string>
+    <string name="result_archived">La partita resta nell\'archivio, da cui puoi esportarla.</string>
+    <plurals name="points">
+        <item quantity="one">%1$d punto</item>
+        <item quantity="many">%1$d punti</item>
+        <item quantity="other">%1$d punti</item>
+    </plurals>
+
+    <!-- Closing a game -->
+    <string name="close_without_trick">Non c\'è ancora una presa completa: la partita in corso andrà persa. I nomi restano salvati.</string>
+    <string name="close_to_archive">La partita in corso si chiude e resta nell\'archivio.</string>
+    <string name="who_was_partner">Chi era il socio?</string>
+    <string name="who_was_partner_note">La partita si chiude e resta nell\'archivio. Potrai cambiare la risposta anche dopo.</string>
+    <string name="skip_unknown">Salta / non so</string>
+
+    <!-- Moves refused -->
+    <string name="move_already_played">Questa carta è già uscita</string>
+    <string name="move_player_already_in_trick">Questo giocatore ha già giocato in questa presa</string>
+    <string name="move_not_in_my_hand">Tocca a te, ma questa carta non è nella tua mano</string>
+    <string name="move_in_my_hand">Questa carta è nella tua mano</string>
+    <string name="move_suit_not_declared">Prima indica il seme dichiarato</string>
+    <string name="move_declaration_not_expected">Il seme si dichiara dopo la prima presa</string>
+    <string name="move_game_finished">La partita è finita</string>
+    <string name="move_invalid_correction">Correzione non valida</string>
+    <string name="move_called_card_ruled_out">Hai indicato di non avere la carta chiamata</string>
+
+    <!-- Tricks -->
+    <string name="tricks_hint">Qui vedrai le prese, dalla più recente.</string>
+    <string name="trick_won">Presa %1$d: %2$s prende %3$s</string>
+    <string name="trick_undecided">Presa %1$d: si decide con il seme</string>
+    <string name="trick_in_progress">Presa %1$d: in corso</string>
+
+    <!-- Count -->
+    <string name="points_won">Punti presi</string>
+    <string name="teams">Squadre</string>
+    <string name="caller_and_partner">Chiamante e socio</string>
+    <string name="opponents">Avversari</string>
+    <string name="points_of">%1$d su %2$d</string>
+    <string name="points_of_about">circa %1$d su %2$d</string>
+    <string name="points_about">circa %1$d</string>
+    <string name="teams_estimated">Stima: il socio non è ancora certo.</string>
+    <string name="trumps_out">Briscole ancora fuori</string>
+    <string name="loads_out">Carichi ancora fuori</string>
+    <string name="cards_out">%1$s: %2$d</string>
+    <string name="cards_out_and_mine">%1$s: %2$d (e %3$d in mano tua)</string>
+    <string name="suit_not_declared">Il seme non è ancora stato dichiarato.</string>
+    <string name="cards_left">Carte ancora da giocare: %1$d</string>
+    <string name="cards_left_mine">Di cui tue: %1$d</string>
+
+    <!-- Why -->
+    <string name="calculating">Sto calcolando…</string>
+    <string name="why_hint">Ogni carta giocata lascia un posto in meno in cui nascondere la carta chiamata. Il resto della variazione dipende da quale carta è stata scelta.</string>
+    <string name="why_nothing">Nessuna giocata ha ancora spostato di molto la stima.</string>
+    <string name="certain_not_in_hand">La carta chiamata non è nella tua mano.</string>
+    <string name="certain_i_lack_it">Hai indicato di non avere la carta chiamata.</string>
+    <string name="certain_played">Ha giocato la carta chiamata: è certo.</string>
+    <string name="certain_in_hand">La carta chiamata è nella tua mano.</string>
+    <string name="certain_nobody_else">Nessun altro può avere la carta chiamata.</string>
+    <string name="play_leads">%1$s ha aperto con %2$s</string>
+    <string name="play_beats_caller">%1$s ha superato %3$s con %2$s</string>
+    <string name="play_beats_other">%1$s ha preso con %2$s mentre %3$s non stava vincendo</string>
+    <string name="play_beats_other_by_caller">%1$s ha preso con %2$s mentre il chiamante non stava vincendo</string>
+    <string name="play_load_to_caller">%1$s ha caricato %2$s sulla presa di %3$s</string>
+    <string name="play_points_to_caller">%1$s ha dato %2$s (%4$s) a %3$s</string>
+    <string name="play_nothing_to_caller">%1$s ha lasciato la presa a %3$s senza dare punti (%2$s)</string>
+    <string name="play_load_to_other">%1$s ha caricato %2$s su un avversario di %3$s</string>
+    <string name="play_points_to_other">%1$s ha dato %2$s (%4$s) a un avversario di %3$s</string>
+    <string name="play_nothing_to_other">%1$s ha giocato liscio %2$s su un avversario di %3$s</string>
+    <string name="play_load_to_other_by_caller">%1$s ha caricato %2$s su un avversario suo</string>
+    <string name="play_points_to_other_by_caller">%1$s ha dato %2$s (%3$s) a un avversario suo</string>
+    <string name="play_nothing_to_other_by_caller">%1$s ha giocato liscio %2$s su un avversario suo</string>
+    <string name="play_last">%1$s, da ultimo</string>
+    <string name="play_blind">%1$s ha giocato %2$s al buio</string>
+    <string name="play_declared">%1$s ha dichiarato %2$s dopo la presa al buio</string>
+    <string name="change">%1$s: %2$s</string>
+    <string name="change_certain">%1$s (certo)</string>
+    <string name="change_indirect">%1$s (effetto indiretto)</string>
+    <string name="change_own">%1$s (%2$s ha una carta in meno, %3$s giocata)</string>
+    <string name="change_other">%1$s (%2$s %4$s ha una carta in meno, %3$s giocata)</string>
+    <string name="change_declared">%1$s (%2$s %4$s ha una carta in meno, %3$s dichiarazione)</string>
+    <string name="last_estimate">Ultima stima: %1$s · %2$s</string>
+    <string name="time_under_1_ms">meno di 1 ms</string>
+    <string name="not_sampled">nessuna simulazione</string>
+
+    <!-- Rules -->
+    <string name="rules_title">Regole del tavolo</string>
+    <string name="direction">Senso di gioco</string>
+    <string name="clockwise">Orario</string>
+    <string name="counterclockwise">Antiorario</string>
+    <string name="raise_only_on_two">Oltre 61 solo se si chiama il 2</string>
+    <string name="blind_first_trick">Prima presa al buio</string>
+    <string name="blind_never">Mai</string>
+    <string name="blind_on_two">Con il 2</string>
+    <string name="blind_always">Sempre</string>
+    <string name="blind_from">Con il 2, a partire da questi punti:</string>
+    <string name="trump_in_blind">La briscola vale anche nella presa al buio</string>
+    <string name="alone_prior" formatted="false">Quanto spesso il chiamante si chiama da solo (%)</string>
+
+    <!-- Archive -->
+    <string name="archive_loading">Carico le partite…</string>
+    <string name="archive_empty">Qui trovi le partite chiuse con almeno una presa completa.</string>
+    <plurals name="archive_count">
+        <item quantity="one">%1$d di %2$d partite. Oltre il limite, si eliminano le più vecchie. I nomi restano sul telefono: nei file esportati i giocatori sono G1-G5.</item>
+        <item quantity="many">%1$d di %2$d partite. Oltre il limite, si eliminano le più vecchie. I nomi restano sul telefono: nei file esportati i giocatori sono G1-G5.</item>
+        <item quantity="other">%1$d di %2$d partite. Oltre il limite, si eliminano le più vecchie. I nomi restano sul telefono: nei file esportati i giocatori sono G1-G5.</item>
+    </plurals>
+    <string name="share">Condividi</string>
+    <string name="save">Salva</string>
+    <string name="delete">Elimina</string>
+    <string name="share_all">Condividi tutto</string>
+    <string name="save_all">Salva tutto</string>
+    <string name="delete_all">Elimina tutto</string>
+    <string name="delete_all_text">Tutte le partite dell\'archivio saranno eliminate. Non si può annullare.</string>
+    <string name="delete_game">Elimina partita</string>
+    <string name="delete_game_text">La partita sarà eliminata dall\'archivio. Non si può annullare.</string>
+    <string name="unknown">Non so</string>
+    <string name="save_interrupted">Salvataggio interrotto: riprova</string>
+    <string name="saved">File salvato</string>
+    <string name="save_failed">Non sono riuscito a salvare il file</string>
+    <string name="no_app_to_save">Su questo telefono non c\'è un\'app per salvare i file</string>
+    <string name="share_failed">Non sono riuscito a preparare il file</string>
+    <string name="outcome_unknown">Socio sconosciuto</string>
+    <string name="outcome_alone">%1$s era da solo</string>
+    <string name="outcome_partner">Socio: %1$s</string>
+    <string name="outcome_told">%1$s (indicato da te)</string>
+    <string name="date_unknown">Data sconosciuta</string>
+    <string name="note_interrupted">interrotta</string>
+    <string name="note_corrected">corretta</string>
+    <string name="note_trial">prova</string>
+</resources>
