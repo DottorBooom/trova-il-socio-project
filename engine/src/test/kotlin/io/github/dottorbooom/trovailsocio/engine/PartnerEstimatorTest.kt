@@ -6,6 +6,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class PartnerEstimatorTest {
@@ -41,6 +42,44 @@ class PartnerEstimatorTest {
         assertProbabilities(listOf(0.05, 0.0, 0.95 / 3, 0.95 / 3, 0.95 / 3), ruledOut)
         val caller = PartnerEstimator().estimate(Game.start(setup(me = 0).copy(iDontHaveCalledCard = true)))
         assertProbabilities(listOf(0.0, 0.25, 0.25, 0.25, 0.25), caller)
+    }
+
+    @Test
+    fun `ruling myself out is private, others judge the plays as before`() {
+        repeat(6) { seed ->
+            val random = Random(seed)
+            val hands = deal(random)
+            val holder = hands.indexOfFirst { card("3C") in it }
+            // From the caller's seat too, when it is not the holder.
+            val me = if (seed % 2 == 0 && holder != 0) 0 else (holder + 1) % PLAYER_COUNT
+            val end = playOut(Game.start(setup(me = me)), hands, Suit.COPPE, random)
+                .last { it.partnerKnowledge.holder == null && it.plays.size <= 20 }
+            val ruledOut = Game.restore(end.setup.copy(iDontHaveCalledCard = true), end.events)
+            val off = PartnerEstimator(fast)
+            val on = PartnerEstimator(fast)
+            val shownOff = off.estimate(end)
+            val shownOn = on.estimate(ruledOut)
+            assertEquals(end.plays.size, off.publicBeliefs().size)
+            assertEquals(off.publicBeliefs(), on.publicBeliefs())
+            assertTrue(on.publicBeliefs().drop(1).any { it != null && it[me] > 0.0 })
+            assertEquals(0.0, shownOn.holderProbabilities[me])
+            assertTrue(shownOff.holderProbabilities[me] > 0.0)
+            // Switching on the same instance changes nothing either.
+            assertEquals(shownOn, off.estimate(ruledOut))
+            assertEquals(shownOff, on.estimate(end))
+        }
+    }
+
+    @Test
+    fun `the estimate says how many deals it took`() {
+        val start = Game.start(setup())
+        assertNull(PartnerEstimator(fast).estimate(start).samples)
+        val game = start.playAll("4D KD 5S 6S 7S")
+        assertEquals(fast.shownSamples, PartnerEstimator(fast.copy(minEffectiveSamples = 1)).estimate(game).samples)
+        // Never enough: doubled up to the limit.
+        val greedy = fast.copy(minEffectiveSamples = 1_000_000, maxSampleFactor = 4)
+        assertEquals(4 * fast.shownSamples, PartnerEstimator(greedy).estimate(game).samples)
+        assertNull(PartnerEstimator(fast).estimate(start.playAll("3C")).samples)
     }
 
     @Test

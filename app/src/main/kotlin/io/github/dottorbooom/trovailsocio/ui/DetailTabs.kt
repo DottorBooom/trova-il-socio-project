@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.dottorbooom.trovailsocio.Analysis
@@ -27,7 +28,6 @@ import io.github.dottorbooom.trovailsocio.RANKS_AS_SHOWN
 import io.github.dottorbooom.trovailsocio.engine.Game
 import io.github.dottorbooom.trovailsocio.engine.PLAYER_COUNT
 import io.github.dottorbooom.trovailsocio.engine.PartnerEstimate
-import io.github.dottorbooom.trovailsocio.engine.biggestShifts
 import io.github.dottorbooom.trovailsocio.engine.callerSidePoints
 import io.github.dottorbooom.trovailsocio.engine.myRemainingCards
 import io.github.dottorbooom.trovailsocio.engine.partnerKnowledge
@@ -35,6 +35,7 @@ import io.github.dottorbooom.trovailsocio.engine.pointsByPlayer
 import io.github.dottorbooom.trovailsocio.engine.remainingCards
 import io.github.dottorbooom.trovailsocio.engine.remainingLoads
 import io.github.dottorbooom.trovailsocio.engine.remainingTrumps
+import io.github.dottorbooom.trovailsocio.estimateDetails
 import io.github.dottorbooom.trovailsocio.explain
 import io.github.dottorbooom.trovailsocio.percent
 import kotlin.math.roundToInt
@@ -141,12 +142,15 @@ fun WhyTab(game: Game, analysis: Analysis?) {
     // The analysis may be a moment behind: explain the game it refers to.
     val analyzed = analysis.game
     val setup = game.setup
-    val knowledge = analyzed.partnerKnowledge
+    val isSettled = analyzed.partnerKnowledge.holder != null
     val estimate = analysis.current
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        if (!isSettled && analyzed.plays.isNotEmpty()) {
+            Hint("Ogni carta giocata lascia un posto in meno in cui nascondere la carta chiamata. Il resto della variazione dipende da quale carta è stata scelta.")
+        }
         val seats = setup.players.indices.sortedByDescending { estimate.holderProbabilities[it] }
         for (seat in seats) {
             Card(Modifier.fillMaxWidth()) {
@@ -160,24 +164,21 @@ fun WhyTab(game: Game, analysis: Analysis?) {
                             fontWeight = FontWeight.Bold,
                         )
                     }
-                    val isRuledOutByHand = setup.myHand != null && seat == setup.me && knowledge.holder != seat
-                    val calledCardPlayer = analyzed.plays.find { it.card == analyzed.calledCard }?.player
-                    val certainty = when {
-                        isRuledOutByHand -> "La carta chiamata non è nella tua mano."
-                        knowledge.holder != seat -> null
-                        calledCardPlayer == seat -> "Ha giocato la carta chiamata: è certo."
-                        setup.me == seat -> "La carta chiamata è nella tua mano."
-                        else -> "Nessun altro può avere la carta chiamata."
+                    val explanation = analyzed.explain(analysis.timeline, seat)
+                    explanation.certainty?.let { Text(it) }
+                    if (explanation.shifts.isEmpty() && explanation.certainty == null && !isSettled) {
+                        Text("Nessuna giocata ha ancora spostato di molto la stima.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    certainty?.let { Text(it) }
-                    if (isRuledOutByHand || knowledge.holder != null) return@Column
-                    val shifts = analyzed.biggestShifts(analysis.timeline, seat)
-                    if (shifts.isEmpty()) {
-                        Text("Nessuna giocata ha ancora spostato la stima.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    shifts.forEach { Text("• " + it.explain(setup.players, setup.caller, seat), style = MaterialTheme.typography.bodyMedium) }
+                    explanation.shifts.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium) }
                 }
             }
         }
+        Text(
+            estimateDetails(analysis.millis, estimate),
+            Modifier.fillMaxWidth().padding(vertical = 4.dp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.labelSmall,
+            textAlign = TextAlign.Center,
+        )
     }
 }

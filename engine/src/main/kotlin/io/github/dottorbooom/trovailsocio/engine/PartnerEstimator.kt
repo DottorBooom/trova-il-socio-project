@@ -8,12 +8,14 @@ import kotlin.math.ln
 /**
  * Who may have the called card. [holderProbabilities] has one entry per seat and adds up to 1; the
  * caller's entry is the probability that the caller plays alone. [effectiveSamples] says how many
- * sampled deals really counted for the weakest hypothesis; it is null if nothing was sampled.
+ * sampled deals really counted for the weakest hypothesis, and [samples] how many were dealt for the
+ * hypothesis that needed the most; both are null if nothing was sampled.
  */
 public data class PartnerEstimate(
     val caller: Int,
     val holderProbabilities: List<Double>,
     val effectiveSamples: Double?,
+    val samples: Int? = null,
 ) {
     public val callerAloneProbability: Double get() = holderProbabilities[caller]
 
@@ -38,7 +40,7 @@ public class PartnerEstimator(
     private val config: EstimatorConfig = EstimatorConfig.DEFAULT,
     private val seed: Long = 0,
 ) {
-    private class Step(val play: Play, val context: PlayContext?)
+    private class Step(val play: Play, val context: PlayContext?, val belief: PartnerEstimate?)
 
     private var cachedFor: Pair<GameSetup, Suit>? = null
     private val steps = mutableListOf<Step>()
@@ -57,6 +59,10 @@ public class PartnerEstimator(
         return known.estimate(policy, config.shownSamples)
     }
 
+    /** The public estimate each play was judged against in the last [estimate]; null in a blind trick. */
+    @Synchronized
+    internal fun publicBeliefs(): List<List<Double>?> = steps.map { it.belief?.holderProbabilities }
+
     /** Extends the cached public steps to cover all the plays of [game], dropping those undone. */
     private fun updateSteps(game: Game, trump: Suit, policy: PlayPolicy) {
         val plays = game.plays
@@ -71,18 +77,20 @@ public class PartnerEstimator(
             val trickIndex = index / PLAYER_COUNT
             // Nobody knows the trump, nor who the partner is, during a blind trick: it says nothing.
             val isBlind = trickIndex == 0 && game.setup.isFirstTrickBlind
-            val context = if (isBlind) null else {
-                val belief = Knowledge(publicSetup, Card(publicSetup.calledRank, trump), steps, myHand = null)
+            val belief = if (isBlind) null else {
+                Knowledge(publicSetup, Card(publicSetup.calledRank, trump), steps, myHand = null)
                     .estimate(policy, config.publicSamples)
+            }
+            val context = belief?.let {
                 policy.context(
                     player = play.player,
                     trick = plays.subList(trickIndex * PLAYER_COUNT, index),
                     trickIndex = trickIndex,
                     played = steps.fold(0L) { mask, step -> mask or bit(step.play.card.index) },
-                    belief = belief.holderProbabilities.toDoubleArray(),
+                    belief = it.holderProbabilities.toDoubleArray(),
                 )
             }
-            steps += Step(play, context)
+            steps += Step(play, context, belief)
         }
     }
 
@@ -207,13 +215,14 @@ public class PartnerEstimator(
             return normalize(
                 weights.mapValues { (holder, logs) -> logPrior(holder) + logMean(logs) },
                 weights.values.minOf(::effectiveSamples),
+                weights.values.maxOf { it.size },
             )
         }
 
-        private fun normalize(logs: Map<Int, Double>, effectiveSamples: Double?): PartnerEstimate {
+        private fun normalize(logs: Map<Int, Double>, effectiveSamples: Double?, samples: Int? = null): PartnerEstimate {
             val highest = logs.values.max()
             val relative = List(PLAYER_COUNT) { seat -> logs[seat]?.let { exp(it - highest) } ?: 0.0 }
-            return PartnerEstimate(caller, relative.map { it / relative.sum() }, effectiveSamples)
+            return PartnerEstimate(caller, relative.map { it / relative.sum() }, effectiveSamples, samples)
         }
 
         /** Brings the log weights of every hypothesis in [pending] up to [target] samples. */

@@ -5,6 +5,18 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class EstimateTimelineTest {
+    @Test
+    fun `an estimate keeps the time it took when it was worked out`() {
+        val timeline = EstimateTimeline(PartnerEstimator(EstimatorConfig.DEFAULT.copy(shownSamples = 250, publicSamples = 250)))
+        val game = Game.start(setup()).playAll("4D KD 5S")
+        val first = timeline.updateTimed(game)
+        val second = timeline.updateTimed(game.play(card("6S")))
+        assertEquals(4, first.size)
+        assertTrue(first.all { it.millis > 0 })
+        assertEquals(first, second.take(4))
+        assertEquals(first.map { it.estimate }, timeline.update(game))
+    }
+
     private val config = EstimatorConfig.DEFAULT.copy(shownSamples = 500, publicSamples = 250, minEffectiveSamples = 50)
     private val game = Game.start(setup(opener = 3)).playAll("2D 4D KD 5D AS").playAll("HC 2S AB 4S 5S")
 

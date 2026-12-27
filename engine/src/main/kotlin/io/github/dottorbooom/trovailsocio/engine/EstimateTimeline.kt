@@ -13,6 +13,9 @@ public enum class ShiftKind { EVIDENCE, CERTAINTY }
  *
  * [delta] is the sum of [slotDelta], due only to the player having one card less in which the
  * called one may hide, and of [infoDelta], due to what the choice of the card suggests.
+ *
+ * In a trick that [isBlind] nobody knew the trump yet. Its last play has a [declaredSuit], once
+ * known: the change then includes, and is mostly due to, the declaration that followed.
  */
 public data class Shift(
     val playIndex: Int,
@@ -23,19 +26,31 @@ public data class Shift(
     val slotDelta: Double,
     val infoDelta: Double,
     val kind: ShiftKind,
+    val isBlind: Boolean = false,
+    val declaredSuit: Suit? = null,
 )
+
+/** An estimate and how long it took to work it out. */
+public class TimedEstimate(public val estimate: PartnerEstimate, public val millis: Double)
 
 /** The estimate after each play of a game, computing only what is not known yet. */
 public class EstimateTimeline(private val estimator: PartnerEstimator) {
-    private val known = mutableListOf<Pair<Game, PartnerEstimate>>()
+    private val known = mutableListOf<Pair<Game, TimedEstimate>>()
 
     /** Entry n is the estimate after n plays, so the last one is about [game] as it is now. */
+    public fun update(game: Game): List<PartnerEstimate> = updateTimed(game).map { it.estimate }
+
+    /** Like [update]; estimates that were already known keep the time they took back then. */
     @Synchronized
-    public fun update(game: Game): List<PartnerEstimate> {
+    public fun updateTimed(game: Game): List<TimedEstimate> {
         val moments = (0..game.plays.size).map(game::after)
         val reusable = known.zip(moments).takeWhile { (entry, moment) -> entry.first == moment }.size
         known.subList(reusable, known.size).clear()
-        moments.drop(reusable).mapTo(known) { it to estimator.estimate(it) }
+        moments.drop(reusable).mapTo(known) { moment ->
+            val start = System.nanoTime()
+            val estimate = estimator.estimate(moment)
+            moment to TimedEstimate(estimate, (System.nanoTime() - start) / 1e6)
+        }
         return known.map { it.second }
     }
 }
@@ -68,6 +83,7 @@ public fun Game.shifts(timeline: List<PartnerEstimate>, seat: Int): List<Shift> 
     val bySlots = if (isSettled) before[seat] else afterLosingCard(before, index)[seat]
     val trick = tricks[index / PLAYER_COUNT]
     val position = index % PLAYER_COUNT
+    val isBlind = setup.isFirstTrickBlind && index < PLAYER_COUNT
     Shift(
         playIndex = index,
         play = trick.plays[position],
@@ -77,6 +93,8 @@ public fun Game.shifts(timeline: List<PartnerEstimate>, seat: Int): List<Shift> 
         slotDelta = bySlots - before[seat],
         infoDelta = after[seat] - bySlots,
         kind = if (isSettled) ShiftKind.CERTAINTY else ShiftKind.EVIDENCE,
+        isBlind = isBlind,
+        declaredSuit = trump.takeIf { isBlind && position == PLAYER_COUNT - 1 },
     )
 }
 

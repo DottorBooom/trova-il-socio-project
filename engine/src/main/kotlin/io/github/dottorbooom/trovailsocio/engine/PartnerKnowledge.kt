@@ -24,8 +24,7 @@ public val Game.partnerKnowledge: PartnerKnowledge
 
 private fun Game.possibleHolders(card: Card): List<Int> {
     plays.find { it.card == card }?.let { play ->
-        // Before the declaration, a card of the user's that they say is not the called one.
-        val isRuledOut = trump == null && setup.iDontHaveCalledCard && play.player == setup.me
+        val isRuledOut = setup.iDontHaveCalledCard && play.player == setup.me
         return if (isRuledOut) emptyList() else listOf(play.player)
     }
     val myHand = setup.myHand

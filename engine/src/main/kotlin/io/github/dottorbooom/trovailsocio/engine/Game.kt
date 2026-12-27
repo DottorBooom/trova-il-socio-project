@@ -22,6 +22,9 @@ public enum class IllegalMove {
     GAME_FINISHED,
     NO_SUCH_PLAY,
     NO_SUCH_PLAYER,
+
+    /** The user would have the called card, which they said they do not have. */
+    CALLED_CARD_RULED_OUT,
 }
 
 public class IllegalMoveException(public val reason: IllegalMove) : IllegalArgumentException(reason.name)
@@ -100,6 +103,8 @@ public class Game private constructor(public val setup: GameSetup, public val ev
             else -> GamePhase.PLAYING
         }
         currentPlayer = if (phase == GamePhase.PLAYING) nextPlayer(opener, plays) else null
+        // Not only by playing it: it may also be the last card left, with only the user still to play.
+        check(!setup.iDontHaveCalledCard || partnerKnowledge.possibleHolders.isNotEmpty(), IllegalMove.CALLED_CARD_RULED_OUT)
     }
 
     public val completedTricks: List<Trick> get() = tricks.filter { it.isComplete }
@@ -128,6 +133,9 @@ public class Game private constructor(public val setup: GameSetup, public val ev
 
     /** Changes who played the [playIndex]-th card of the game, counting from 0. */
     public fun correctPlayer(playIndex: Int, player: Int): Game = with(GameEvent.PlayerCorrected(playIndex, player))
+
+    /** The same game for a user who takes back not having the called card. */
+    public fun admitCalledCard(): Game = Game(setup.copy(iDontHaveCalledCard = false), events)
 
     public val canUndo: Boolean get() = events.isNotEmpty()
 

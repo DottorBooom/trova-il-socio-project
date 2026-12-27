@@ -85,6 +85,7 @@ Building needs JDK 21 and the Android SDK, with the packages listed in the [work
 | Command | What it does |
 |---|---|
 | `./gradlew :engine:test` | Tests the rules and the estimate |
+| `./gradlew :app:testDebugUnitTest` | Tests the texts and the setup questions of the app |
 | `./gradlew :engine:simulate` | Measures the accuracy over bot games, in about a minute |
 | `./gradlew :engine:benchmark` | Measures the speed of the estimate |
 | `./gradlew :app:assembleRelease` | Builds the APK |

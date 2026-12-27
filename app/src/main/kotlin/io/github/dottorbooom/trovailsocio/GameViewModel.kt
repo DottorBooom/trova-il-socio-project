@@ -13,6 +13,7 @@ import io.github.dottorbooom.trovailsocio.engine.EstimateTimeline
 import io.github.dottorbooom.trovailsocio.engine.EstimatorConfig
 import io.github.dottorbooom.trovailsocio.engine.Game
 import io.github.dottorbooom.trovailsocio.engine.GameSetup
+import io.github.dottorbooom.trovailsocio.engine.IllegalMove
 import io.github.dottorbooom.trovailsocio.engine.IllegalMoveException
 import io.github.dottorbooom.trovailsocio.engine.PartnerEstimate
 import io.github.dottorbooom.trovailsocio.engine.PartnerEstimator
@@ -22,8 +23,11 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** The estimates of [game] after each of its plays; the last one is the current one. */
-class Analysis(val game: Game, val timeline: List<PartnerEstimate>) {
+/** A move that would give the user the called card, which they said they do not have. */
+class Contradiction(val move: (Game) -> Game)
+
+/** The estimates of [game] after each of its plays; the last one is the current one and took [millis]. */
+class Analysis(val game: Game, val timeline: List<PartnerEstimate>, val millis: Double) {
     val current: PartnerEstimate get() = timeline.last()
 }
 
@@ -47,6 +51,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     var message by mutableStateOf<String?>(null)
         private set
 
+    /** Waits for the user to take back their answer or the move. */
+    var contradiction by mutableStateOf<Contradiction?>(null)
+        private set
+
     init {
         timeline = newTimeline()
         game?.let(::analyze)
@@ -59,22 +67,30 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun start(setup: GameSetup) {
         timeline = newTimeline()
-        change { Game.start(setup) }
+        show(Game.start(setup))
     }
 
-    fun play(card: Card) = change { game?.play(card) }
+    fun play(card: Card) = change { it.play(card) }
 
-    fun declareSuit(suit: Suit) = change { game?.declareSuit(suit) }
+    fun declareSuit(suit: Suit) = change { it.declareSuit(suit) }
 
-    fun correctPlayer(playIndex: Int, player: Int) = change { game?.correctPlayer(playIndex, player) }
+    fun correctPlayer(playIndex: Int, player: Int) = change { it.correctPlayer(playIndex, player) }
 
-    fun undo() = change { game?.undo() }
+    fun undo() = change { it.undo() }
+
+    /** The user had the called card after all: makes the move that was refused. */
+    fun admitCalledCard(refused: Contradiction) = change { refused.move(it.admitCalledCard()) }
+
+    fun dismissContradiction() {
+        contradiction = null
+    }
 
     fun abandonGame() {
         estimates.cancel()
         game = null
         analysis = null
         message = null
+        contradiction = null
         store.saveGame(null)
     }
 
@@ -82,13 +98,17 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         message = null
     }
 
-    private fun change(operation: () -> Game?) {
+    private fun change(move: (Game) -> Game) {
         val changed = try {
-            operation() ?: return
+            move(game ?: return)
         } catch (e: IllegalMoveException) {
-            message = e.reason.message
+            if (e.reason == IllegalMove.CALLED_CARD_RULED_OUT) contradiction = Contradiction(move) else message = e.reason.message
             return
         }
+        show(changed)
+    }
+
+    private fun show(changed: Game) {
         message = null
         game = changed
         store.saveGame(changed)
@@ -101,9 +121,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         estimates = Job()
         viewModelScope.launch(estimates) {
             val start = SystemClock.elapsedRealtime()
-            val result = withContext(Dispatchers.Default) { timeline.update(current) }
+            val result = withContext(Dispatchers.Default) { timeline.updateTimed(current) }
             Log.d("Estimate", "${current.plays.size} plays: ${SystemClock.elapsedRealtime() - start} ms")
-            analysis = Analysis(current, result)
+            analysis = Analysis(current, result.map { it.estimate }, result.last().millis)
         }
     }
 

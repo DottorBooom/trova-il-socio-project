@@ -112,11 +112,48 @@ class PartnerKnowledgeTest {
     }
 
     @Test
-    fun `ruling myself out excludes the twos I play in a blind trick until the declaration proves otherwise`() {
+    fun `ruling myself out excludes the twos I play in a blind trick, and the declaration may contradict me`() {
         val blind = Game.start(blindSetup(me = 2).copy(iDontHaveCalledCard = true)).playAll("4D AD 2S 3D 7S")
         assertEquals(setOf(0, 1, 3, 4), blind.partnerKnowledge.possibleHolders)
         assertEquals(0.0, PartnerEstimator().estimate(blind).holderProbabilities[2])
-        assertEquals(2, blind.declareSuit(Suit.SPADE).partnerKnowledge.partner)
+        assertIllegal(IllegalMove.CALLED_CARD_RULED_OUT) { blind.declareSuit(Suit.SPADE) }
+        assertEquals(2, blind.admitCalledCard().declareSuit(Suit.SPADE).partnerKnowledge.partner)
+        assertEquals(setOf(0, 1, 3, 4), blind.declareSuit(Suit.COPPE).partnerKnowledge.possibleHolders)
+    }
+
+    @Test
+    fun `I cannot get the called card after saying I do not have it, unless I take that back`() {
+        val start = Game.start(setup(me = 2).copy(iDontHaveCalledCard = true))
+        val before = start.playAll("4D KD")
+        assertIllegal(IllegalMove.CALLED_CARD_RULED_OUT) { before.play(card("3C")) }
+        assertIllegal(IllegalMove.CALLED_CARD_RULED_OUT) { before.play(card("3C"), player = 3).correctPlayer(2, 2) }
+        val admitted = before.admitCalledCard()
+        assertEquals(before.events, admitted.events)
+        assertEquals(2, admitted.play(card("3C")).partnerKnowledge.partner)
+        assertEquals(3, before.playAll("5D 3C").partnerKnowledge.partner)
+    }
+
+    @Test
+    fun `I cannot be left with the called card as the last one either`() {
+        val rest = (Card.DECK - card("3C")).shuffled(Random(3))
+        val almost = rest.dropLast(1).fold(Game.start(setup())) { game, card -> game.play(card) }
+        val me = almost.play(rest.last()).currentPlayer!!
+        val ruledOut = Game.restore(almost.setup.copy(me = me, iDontHaveCalledCard = true), almost.events)
+        assertIllegal(IllegalMove.CALLED_CARD_RULED_OUT) { ruledOut.play(rest.last()) }
+        assertEquals(me, ruledOut.admitCalledCard().play(rest.last()).partnerKnowledge.holder)
+    }
+
+    @Test
+    fun `someone who really lacks the called card is never contradicted`() {
+        repeat(200) { seed ->
+            val random = Random(seed)
+            val hands = deal(random)
+            val holder = hands.indexOfFirst { card("3C") in it }
+            val me = (holder + 1 + seed % 4) % PLAYER_COUNT
+            val states = playOut(Game.start(setup(me = me).copy(iDontHaveCalledCard = true)), hands, Suit.COPPE, random)
+            assertEquals(GamePhase.FINISHED, states.last().phase)
+            states.forEach { assertTrue(me !in it.partnerKnowledge.possibleHolders && holder in it.partnerKnowledge.possibleHolders) }
+        }
     }
 
     @Test

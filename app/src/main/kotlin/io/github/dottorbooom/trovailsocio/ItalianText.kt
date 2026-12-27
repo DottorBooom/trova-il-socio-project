@@ -8,8 +8,8 @@ import io.github.dottorbooom.trovailsocio.engine.PlayEffect
 import io.github.dottorbooom.trovailsocio.engine.Rank
 import io.github.dottorbooom.trovailsocio.engine.Shift
 import io.github.dottorbooom.trovailsocio.engine.Suit
+import io.github.dottorbooom.trovailsocio.engine.describeChange
 import java.util.Locale
-import kotlin.math.abs
 import kotlin.math.roundToInt
 
 val Suit.label: String get() = name.lowercase(Locale.ROOT)
@@ -54,6 +54,8 @@ val Rank.short: String
 
 val Card.label: String get() = "${rank.label} di ${suit.label}"
 
+val Card.labelWithArticle: String get() = if (rank == Rank.ACE) "l'$label" else "il $label"
+
 val PlayDirection.label: String
     get() = when (this) {
         PlayDirection.CLOCKWISE -> "Orario"
@@ -77,6 +79,7 @@ val IllegalMove.message: String
         IllegalMove.SUIT_DECLARATION_NOT_EXPECTED -> "Il seme si dichiara dopo la prima presa"
         IllegalMove.GAME_FINISHED -> "La partita è finita"
         IllegalMove.NO_SUCH_PLAY, IllegalMove.NO_SUCH_PLAYER -> "Correzione non valida"
+        IllegalMove.CALLED_CARD_RULED_OUT -> "Hai indicato di non avere la carta chiamata"
     }
 
 fun percent(value: Double): String = when {
@@ -106,8 +109,13 @@ fun Shift.explain(players: List<String>, caller: Int, seat: Int): String {
         }
     }.let { if (play.player == caller) it.replace(" di $callerName", " suo").replace(callerName, "il chiamante") else it }
     val last = if (isLastToPlay) ", da ultimo" else ""
-    val sign = if (delta > 0) "+" else "−"
     val who = players[play.player]
-    val indirect = if (play.player == seat) "" else " (effetto indiretto)"
-    return "$who $action$last: $sign${percent(abs(delta))}$indirect"
+    val declared = declaredSuit
+    val sentence = when {
+        declared != null -> "$callerName ha dichiarato ${declared.label} dopo la presa al buio"
+        // Without a trump, nobody could tell whose trick it was.
+        isBlind -> "$who ha giocato ${card.label} al buio"
+        else -> "$who $action$last"
+    }
+    return "$sentence: ${describeChange(players, seat)}"
 }

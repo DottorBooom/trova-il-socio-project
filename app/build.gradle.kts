@@ -60,7 +60,13 @@ dependencies {
     implementation(libs.compose.material3)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
+    testImplementation(platform(libs.junit.bom))
+    testImplementation(libs.kotlin.test)
+    testImplementation(libs.junit.jupiter)
+    testRuntimeOnly(libs.junit.launcher)
 }
+
+tasks.withType<Test>().configureEach { useJUnitPlatform() }
 
 /** Used by the release workflow. */
 tasks.register("printVersion") {

@@ -25,8 +25,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       - name: Install the Android SDK packages
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-37.2" "build-tools;37.0.0" > /dev/null
-      - name: Test the engine
-        run: ./gradlew :engine:test
+      - name: Test the engine and the app
+        run: ./gradlew :engine:test :app:testDebugUnitTest
 
   apk:
     runs-on: ubuntu-latest

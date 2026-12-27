@@ -31,8 +31,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import io.github.dottorbooom.trovailsocio.CalledCardQuestion
 import io.github.dottorbooom.trovailsocio.Preferences
 import io.github.dottorbooom.trovailsocio.RANKS_AS_SHOWN
+import io.github.dottorbooom.trovailsocio.calledCardQuestion
 import io.github.dottorbooom.trovailsocio.engine.Card
 import io.github.dottorbooom.trovailsocio.engine.DEFAULT_TARGET
 import io.github.dottorbooom.trovailsocio.engine.GameRules
@@ -44,6 +46,7 @@ import io.github.dottorbooom.trovailsocio.engine.Rank
 import io.github.dottorbooom.trovailsocio.engine.Suit
 import io.github.dottorbooom.trovailsocio.engine.TOTAL_POINTS
 import io.github.dottorbooom.trovailsocio.label
+import io.github.dottorbooom.trovailsocio.labelWithArticle
 
 private const val STEPS = 3
 
@@ -54,6 +57,8 @@ private data class Call(
     val suit: Suit? = null,
     val target: Int = DEFAULT_TARGET,
     val opener: Int? = null,
+    /** The card the user said they do not have. */
+    val ruledOut: Card? = null,
 )
 
 @Composable
@@ -70,6 +75,10 @@ fun SetupScreen(preferences: Preferences, onPreferences: (Preferences) -> Unit, 
     if (showRules) RulesDialog(preferences, onPreferences) { showRules = false }
 
     val blind = rules.isFirstTrickBlind(call.rank, call.target)
+    val rank = call.rank
+    val suit = call.suit
+    val calledCard = if (rank == null || suit == null || blind) null else Card(rank, suit)
+    val question = calledCardQuestion(me, call.caller, hand, calledCard, call.ruledOut)
     val missing = when {
         step == 1 && me != null && hand.isNotEmpty() && hand.size != HAND_SIZE -> "Scegli $HAND_SIZE carte, oppure nessuna"
         step == 2 && call.caller == null -> "Scegli chi ha chiamato"
@@ -92,10 +101,20 @@ fun SetupScreen(preferences: Preferences, onPreferences: (Preferences) -> Unit, 
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             when (step) {
                 0 -> PlayersStep(preferences, onPreferences)
-                1 -> HandStep(players, me, hand, { onPreferences(preferences.copy(me = it)) }) { card ->
+                1 -> HandStep(
+                    players, me, hand,
+                    onMe = {
+                        // The answer was somebody else's.
+                        if (it != me) call = call.copy(ruledOut = null)
+                        onPreferences(preferences.copy(me = it))
+                    },
+                ) { card ->
                     hand = if (card in hand) hand - card else if (hand.size < HAND_SIZE) hand + card else hand
                 }
-                else -> CallStep(players, rules, call, blind) { call = it }
+                else -> {
+                    CallStep(players, rules, call, blind) { call = it }
+                    if (calledCard != null) CalledCardAnswer(question, calledCard, call.ruledOut) { call = call.copy(ruledOut = it) }
+                }
             }
         }
         Text(
@@ -122,6 +141,8 @@ fun SetupScreen(preferences: Preferences, onPreferences: (Preferences) -> Unit, 
                                 me = me,
                                 myHand = hand.takeIf { me != null && it.isNotEmpty() },
                                 rules = rules,
+                                iDontHaveCalledCard = call.ruledOut == calledCard &&
+                                    (question == CalledCardQuestion.ASK || question == CalledCardQuestion.ASK_CALLER),
                             ),
                         )
                     }
@@ -204,4 +225,27 @@ private fun CallStep(players: List<String>, rules: GameRules, call: Call, blind:
         }
     }
     Section("Chi apre?") { Choices(seats, call.opener, players::get) { onChange(call.copy(opener = it)) } }
+}
+
+/** Only the app knows the answer: the other players are still judged as if they did not. */
+@Composable
+private fun CalledCardAnswer(question: CalledCardQuestion, calledCard: Card, ruledOut: Card?, onChange: (Card?) -> Unit) {
+    val note = when (question) {
+        CalledCardQuestion.NONE -> return
+        CalledCardQuestion.ASK -> "Ti esclude dai possibili soci. Gli altri giocatori non lo sanno."
+        CalledCardQuestion.ASK_CALLER -> "Esclude che tu giochi da solo. Gli altri giocatori non lo sanno."
+        CalledCardQuestion.CONTRADICTED_BY_HAND ->
+            "Avevi indicato di non avere ${calledCard.labelWithArticle}, ma è tra le tue carte: vale la tua mano."
+    }
+    Section("La carta chiamata") {
+        if (question != CalledCardQuestion.CONTRADICTED_BY_HAND) {
+            Toggle("Non ho ${calledCard.labelWithArticle}", ruledOut == calledCard) { onChange(calledCard.takeIf { _ -> it }) }
+        }
+        Text(
+            note,
+            Modifier.padding(bottom = 8.dp),
+            color = if (question == CalledCardQuestion.CONTRADICTED_BY_HAND) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+    }
 }

@@ -46,6 +46,7 @@ import io.github.dottorbooom.trovailsocio.engine.callerSidePoints
 import io.github.dottorbooom.trovailsocio.engine.callerSideWon
 import io.github.dottorbooom.trovailsocio.engine.partnerKnowledge
 import io.github.dottorbooom.trovailsocio.label
+import io.github.dottorbooom.trovailsocio.labelWithArticle
 import io.github.dottorbooom.trovailsocio.percent
 import kotlinx.coroutines.delay
 
@@ -62,6 +63,14 @@ fun GameScreen(game: Game, viewModel: GameViewModel) {
         ConfirmDialog(
             "Nuova partita", "La partita in corso andrà persa. I nomi restano salvati.", "Nuova partita",
             onConfirm = viewModel::abandonGame, onDismiss = { askNewGame = false },
+        )
+    }
+    viewModel.contradiction?.let { refused ->
+        ConfirmDialog(
+            "Hai la carta chiamata?",
+            "Hai indicato di non avere ${game.calledCard?.labelWithArticle ?: "la carta chiamata"}, ma così risulterebbe in mano tua.",
+            "Ce l'avevo io",
+            onConfirm = { viewModel.admitCalledCard(refused) }, onDismiss = viewModel::dismissContradiction,
         )
     }
     correcting?.let { index ->
