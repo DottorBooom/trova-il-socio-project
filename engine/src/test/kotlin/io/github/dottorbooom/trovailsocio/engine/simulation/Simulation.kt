@@ -9,7 +9,7 @@ import kotlin.random.Random
 import kotlin.random.asJavaRandom
 
 /** [SCORING] and [RULES] were looked at while tuning the estimate; the others were not. */
-internal enum class BotKind { SCORING, RULES, HOLDOUT, DELAYED_REVEAL, RANDOM }
+internal enum class BotKind { SCORING, RULES, HOLDOUT, DELAYED_REVEAL, RANDOM, MIXED_TABLE }
 
 /** Whether callers call a card of their own as seldom as they naturally do, always or never. */
 internal enum class Cohort { NATURAL, ALONE, WITH_PARTNER }
@@ -23,7 +23,7 @@ internal class Observation(val trick: Int, val holder: Int, val estimate: Partne
 /** [asPlayer] are the observations of a defender who entered their own hand. */
 internal class SimulatedGame(val isCallerAlone: Boolean, val asObserver: List<Observation>, val asPlayer: List<Observation>)
 
-private class Auction(val caller: Int, val called: Card, val target: Int)
+internal class Auction(val caller: Int, val called: Card, val target: Int)
 
 /** The strongest single suit wins the auction; the called card is one of the best missing there. */
 private fun auction(hands: List<Set<Card>>, random: Random, cohort: Cohort): Auction {
@@ -64,8 +64,15 @@ private fun randomBotConfig(random: Random): BotConfig {
     )
 }
 
-/** The table before the first card, and who sits there. */
-internal class Seating(val setup: GameSetup, val called: Card, val hands: List<Set<Card>>, val bots: List<Bot>, val random: Random) {
+/** The table before the first card, and who sits there. Only a mixed table has a [callType]. */
+internal class Seating(
+    val setup: GameSetup,
+    val called: Card,
+    val hands: List<Set<Card>>,
+    val bots: List<Bot>,
+    val random: Random,
+    val callType: CallType? = null,
+) {
     val holder: Int = hands.indexOfFirst { called in it }
 
     /** Every moment of the game, from the start to the end. */
@@ -84,8 +91,9 @@ internal class Seating(val setup: GameSetup, val called: Card, val hands: List<S
 
 internal fun seat(seed: Int, kind: BotKind, cohort: Cohort = Cohort.NATURAL): Seating {
     val random = Random(seed)
-    val hands = deal(random)
-    val auction = auction(hands, random, cohort)
+    val mixed = if (kind == BotKind.MIXED_TABLE) mixedTableDeal(random, cohort) else null
+    val hands = mixed?.hands ?: deal(random)
+    val auction = mixed?.auction ?: auction(hands, random, cohort)
     val holder = hands.indexOfFirst { auction.called in it }
     val blind = auction.called.rank == Rank.TWO && auction.target >= 70
     val setup = GameSetup(
@@ -105,9 +113,10 @@ internal fun seat(seed: Int, kind: BotKind, cohort: Cohort = Cohort.NATURAL): Se
             BotKind.DELAYED_REVEAL ->
                 if (seat == holder && seat != auction.caller) DelayedRevealPartnerBot(seat, random) else HoldoutBot(role, seat, random)
             BotKind.RANDOM -> RandomBot(random)
+            BotKind.MIXED_TABLE -> MixedTableBot(role, seat, random)
         }
     }
-    return Seating(setup, auction.called, hands, bots, random)
+    return Seating(setup, auction.called, hands, bots, random, mixed?.type)
 }
 
 internal fun simulateGame(seed: Int, kind: BotKind, config: EstimatorConfig, cohort: Cohort = Cohort.NATURAL): SimulatedGame {

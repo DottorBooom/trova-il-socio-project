@@ -46,3 +46,6 @@ registerTool("simulate", "SimulationKt", "Measures how often the estimate finds 
 registerTool("benchmark", "BenchmarkKt", "Measures the time and the noise of the estimate.")
 registerTool("recordEstimates", "Record", "Writes the estimates of bot games to a file.")
 registerTool("evaluateEstimates", "Evaluate", "Compares recorded versions of the estimate on the same games.")
+registerTool("decideRelease", "Decide", "Applies the rule of docs/third-bot-protocol.md to recorded estimates.")
+registerTool("describeMixedTable", "Describe", "Compares recorded versions by kind of call, caller and partner.")
+registerTool("fingerprintGames", "Fingerprint", "Prints a digest of bot games, to check that two versions see the same ones.")

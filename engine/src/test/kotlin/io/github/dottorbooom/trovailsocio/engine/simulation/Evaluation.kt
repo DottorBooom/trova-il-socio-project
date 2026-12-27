@@ -4,9 +4,9 @@ import io.github.dottorbooom.trovailsocio.engine.EstimatorConfig
 import java.io.File
 
 /** The two points of view: somebody who only watches, and a defender who entered their hand. */
-private val VIEWS = listOf("observer", "hand")
+internal val VIEWS = listOf("observer", "hand")
 
-private class Row(val kind: BotKind, val cohort: Cohort, val view: String, val forecast: Forecast)
+internal class Row(val kind: BotKind, val cohort: Cohort, val view: String, val forecast: Forecast)
 
 /**
  * Writes the estimates of simulated games to a file, to be compared by [Evaluate].
@@ -34,7 +34,7 @@ internal object Record {
     }
 }
 
-private fun read(path: String): List<Row> = File(path).readLines().map { line ->
+internal fun read(path: String): List<Row> = File(path).readLines().map { line ->
     val cells = line.split(",")
     val numbers = cells.subList(3, 7).map(String::toInt)
     val forecast = Forecast(numbers[0], numbers[1], numbers[2], numbers[3], cells.drop(8).map(String::toDouble), cells[7].toDoubleOrNull())
@@ -54,6 +54,7 @@ internal object Evaluate {
         "Brier" to BRIER,
         "ECE, every player" to calibrationError(EVERY_PLAYER),
         "ECE, favourite" to calibrationError(FAVOURITE),
+        "Overconfidence" to OVERCONFIDENCE,
     )
     private val ALONE_METRICS = listOf("Mean P(alone)" to MEAN_ALONE, "Brier of P(alone)" to BRIER_ALONE, "ECE of P(alone)" to calibrationError(ALONE))
     private val BLOCKS = listOf("1-7" to 1..7, "1-2" to 1..2, "3-5" to 3..5, "6-7" to 6..7)
@@ -90,11 +91,15 @@ internal object Evaluate {
         val bins = secret.values.map { reliability(it, EVERY_PLAYER) }
         for (bin in bins.first().indices) line("${bin * 10}-${bin * 10 + 10}%", bins.map { bin(it[bin]) })
 
+        header("Favourite", all.keys.map { "$it: stated, true (cases)" })
+        val favourites = secret.values.map { reliability(it, FAVOURITE) }
+        for (bin in favourites.first().indices) if (favourites.any { it[bin] != null }) line("${bin * 10}-${bin * 10 + 10}%", favourites.map { bin(it[bin]) })
+
         header("P(alone)", all.keys.map { "$it: stated, true (cases)" })
         val alone = secret.values.map { reliability(it, ALONE) }
         for (bin in alone.first().indices) if (alone.any { it[bin] != null }) line("${bin * 10}-${bin * 10 + 10}%", alone.map { bin(it[bin]) })
 
-        header("Version", listOf("ESS min", "ESS 5th percentile", "favourite above 70%", "mean P(alone) if alone", "if not"))
+        header("Version", listOf("ESS min", "ESS 5th percentile", "ESS median", "favourite above 70%", "mean P(alone) if alone", "if not"))
         secret.forEach { (name, forecasts) ->
             val confident = forecasts.count { it.chances.max() > 0.7 }.toDouble() / forecasts.size
             line(name, samples(forecasts) + "%.1f%%".format(100 * confident) + aloneMeans(forecasts))
@@ -107,7 +112,7 @@ internal object Evaluate {
             "ROC AUC, tricks $name" to auc
         }
         table(metrics, secret)
-        header("Version", listOf("ESS min", "ESS 5th percentile", "mean P(alone) if alone", "if not", "forecasts alone", "forecasts not"))
+        header("Version", listOf("ESS min", "ESS 5th percentile", "ESS median", "mean P(alone) if alone", "if not", "forecasts alone", "forecasts not"))
         secret.forEach { (name, f) -> line(name, samples(f) + aloneMeans(f) + listOf(f.count { it.isAlone }, f.count { !it.isAlone }).map(Int::toString)) }
     }
 
@@ -126,7 +131,7 @@ internal object Evaluate {
 
     private fun samples(forecasts: List<Forecast>): List<String> {
         val sorted = forecasts.mapNotNull { it.effectiveSamples }.sorted()
-        return listOf(sorted.first(), sorted[sorted.size / 20]).map { "%.0f".format(it) }
+        return listOf(sorted.first(), sorted[sorted.size / 20], sorted[sorted.size / 2]).map { "%.0f".format(it) }
     }
 
     private fun aloneMeans(forecasts: List<Forecast>) =

@@ -99,6 +99,15 @@ internal fun calibrationError(claims: Claims): Metric = { forecasts, weight ->
     bins.sumOf { it.count * abs(it.stated - it.actual) } / bins.sumOf { it.count }
 }
 
+/**
+ * How much the favourite is overrated, on average, when given a chance from 40% to 90%. Bins where
+ * it is underrated count as 0, so caution in some of them does not make up for the others.
+ */
+internal val OVERCONFIDENCE: Metric = { forecasts, weight ->
+    val bins = reliability(forecasts, FAVOURITE, weight).subList(4, 9).filterNotNull()
+    bins.sumOf { it.count * (it.stated - it.actual).coerceAtLeast(0.0) } / bins.sumOf { it.count }.coerceAtLeast(1)
+}
+
 /** Area under the ROC curve: how often a caller who is alone gets a higher chance of it than one who is not. */
 internal val AUC_ALONE: Metric = { forecasts, weight ->
     val sorted = forecasts.sortedBy { it.chances[it.caller] }
