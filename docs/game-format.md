@@ -1,5 +1,9 @@
 # Exported games: JSON, schema version 1
 
+[Algorithm](algorithm.md) · [Architecture](architecture.md) · [Benchmarks](benchmarks.md) · [File format](game-format.md) · [Back to the README](../README.en.md)
+
+[Seats](#seats) · [Fields](#fields) · [Steps are not a record of the screen](#steps-are-not-a-record-of-the-screen) · [Why a replay is exact](#why-a-replay-is-exact) · [Privacy](#privacy)
+
 One file holds one game, with everything needed to repeat its estimates on a PC **to the last bit**. It is written and read by `GameExportCodec`. The files in [`engine/src/test/resources/replay`](../engine/src/test/resources/replay) are examples.
 
 ```sh

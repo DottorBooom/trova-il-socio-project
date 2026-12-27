@@ -1,0 +1,34 @@
+name: Estimate or rules
+description: A percentage that makes no sense, a rule of your table, or an idea for the model. English or Italian.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please **do not write real names**: `G1`-`G5` are enough.
+        Puoi scrivere anche in italiano. Non inserire nomi veri: bastano `G1`-`G5`.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is it about / Di che cosa si tratta
+      options:
+        - An estimate that looks wrong / Una stima che sembra sbagliata
+        - A rule or variant of my table / Una regola o variante del mio tavolo
+        - An idea for the model / Un'idea per il modello
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details / Dettagli
+      description: |
+        For an estimate: which card, what the app said, what you would have expected and why.
+        For a rule: how it works, and where you play it.
+        For an idea: what you would change, and how to measure whether it helps.
+    validations:
+      required: true
+  - type: textarea
+    id: file
+    attributes:
+      label: Exported game / Partita esportata
+      description: For an estimate, zip the game's file from the Archive and drag it here. It has no names.

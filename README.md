@@ -1,126 +1,156 @@
+[English →](README.en.md)
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-it-dark.svg">
+    <img src="docs/assets/banner-it-light.svg" alt="Trova il socio: chi è il socio segreto? Le probabilità, carta dopo carta." width="100%">
+  </picture>
+</p>
+
+<p align="center">
+  <a href="https://github.com/DottorBooom/trova-il-socio-project/releases/latest"><img src="https://img.shields.io/github/v/release/DottorBooom/trova-il-socio-project?label=release&color=1F4A38" alt="Ultima versione"></a>
+  <a href="https://github.com/DottorBooom/trova-il-socio-project/actions/workflows/build.yml"><img src="https://github.com/DottorBooom/trova-il-socio-project/actions/workflows/build.yml/badge.svg?branch=main" alt="Stato della CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licenza-MIT-B97D12" alt="Licenza MIT"></a>
+  <img src="https://img.shields.io/badge/Android-9%2B-2B6A38" alt="Android 9 o successivo">
+  <img src="https://img.shields.io/badge/permessi-zero-2B6A38" alt="Zero permessi">
+  <a href="docs/benchmarks.md#replay"><img src="https://img.shields.io/badge/replayGames-exact-234C86" alt="Replay delle partite esatto al bit"></a>
+</p>
+
+<p align="center"><a href="#installazione">Installazione</a> · <a href="#come-si-usa-al-tavolo">Come si usa</a> · <a href="#aiutami-con-partite-reali">Partite reali</a> · <a href="#per-chi-vuole-contribuire-o-fare-un-fork">Docs</a></p>
+
 # Trova il socio
 
-An Android app for *briscola chiamata*, the five-player version of the Italian card game Briscola. Tap each card as it is played and the app estimates how likely every player is to be the caller's secret partner.
+**L'app Android per la briscola chiamata (briscola a 5) che calcola chi è il socio segreto.**
 
-The app speaks Italian and English, works offline and needs no permissions or account.
+## Cos'è in 30 secondi
 
-## Install it on Android
+Uno chiama una carta, chi ce l'ha è il suo socio, e nessun altro lo sa. Tu tocchi le carte man mano che escono, e dopo ognuna l'app ti dice **quanto è probabile che ciascun giocatore sia il socio**.
 
-1. On your phone, sign in to GitHub in the browser. The repository is private, so the download only works for people with access to it.
-2. Open the [latest release](../../releases/latest) and download the `.apk` file.
-3. Open the downloaded file. The first time, Android asks to allow your browser to install apps: open the settings it suggests, allow it, and go back.
-4. Tap **Install**. If Play Protect warns that it does not know the developer, choose to install anyway.
+Lo fa con una stima bayesiana: immagina migliaia di distribuzioni compatibili con le carte viste, e dà più peso a quelle in cui le giocate avrebbero avuto senso. Poi ti spiega **perché** una percentuale è salita o scesa.
 
-On Samsung phones **Auto Blocker** can prevent the installation. If it does, turn it off in *Settings > Security and privacy > Auto Blocker*, install the app, and turn it back on.
+- **È un aiuto a ragionare.** Vede solo quello che vedi tu, e decidi tu quanto fidarti.
+- **Non è un trucco.** Niente telecamera e niente carte degli altri: le informazioni le inserisci tu. Usala solo se al tavolo siete d'accordo.
+- **Resta tutto sul telefono.** Funziona offline, senza account, senza server e con zero permessi.
 
-To update, install the newer APK in the same way. The game in progress and the settings are kept.
+**Quanto ci prende?** Finora è stata misurata solo contro giocatori simulati. Dopo la quarta presa, con la tua mano inserita e la carta chiamata ancora nascosta, mette il socio vero al primo posto tra il 58% e il 65% delle volte; tirando a caso sarebbe il 33%. Con persone vere non lo sappiamo ancora: [ci servono partite](#aiutami-con-partite-reali).
 
-## Use it
+## Anteprima
 
-1. Enter the names in the order you are sitting, clockwise. The app then follows the direction of play, which is counterclockwise unless you change it.
-2. Say who you are and select your eight cards. This is optional but makes the estimate much better.
-3. Enter the caller, the called card, the target and who leads. If you did not enter your cards you can still tell the app that you don't have the called one (**Non ho...**).
-4. Tap each card as it is played. The app knows whose turn it is; tap a card on the table to correct who played it, or **Annulla** to undo.
-5. Tap **Nuova** when you are done. If the called card never came out, the app asks who the partner was.
+<p align="center">
+  <img src="docs/assets/demo.gif" width="320" alt="Si gioca l'asso di denari, le percentuali cambiano, si apre Perché e poi l'Archivio">
+  <br>
+  <sub>Paolo carica l'asso sulla presa di chi ha chiamato: passa dal 35% al 73%. Poi "Perché" e l'Archivio.</sub>
+</p>
 
-The other tabs show the past tricks, the cards and points still out, and why the estimate moved (**Perché**). **Regole** holds the rules that vary from table to table, such as the blind first trick.
+<table align="center">
+  <tr>
+    <td align="center" valign="top" width="20%"><a href="docs/assets/screenshots/it/01-call.png"><img src="docs/assets/screenshots/it/01-call.png" width="180" alt="La chiamata, e il globo per cambiare lingua"></a><br><sub>La chiamata, e il globo per cambiare lingua</sub></td>
+    <td align="center" valign="top" width="20%"><a href="docs/assets/screenshots/it/02-table.png"><img src="docs/assets/screenshots/it/02-table.png" width="180" alt="Le probabilità dopo ogni carta"></a><br><sub>Le probabilità dopo ogni carta</sub></td>
+    <td align="center" valign="top" width="20%"><a href="docs/assets/screenshots/it/03-called-card.png"><img src="docs/assets/screenshots/it/03-called-card.png" width="180" alt="Non ho la carta chiamata"></a><br><sub>"Non ho la carta chiamata"</sub></td>
+    <td align="center" valign="top" width="20%"><a href="docs/assets/screenshots/it/04-why.png"><img src="docs/assets/screenshots/it/04-why.png" width="180" alt="Perché: che cosa ha pesato"></a><br><sub>"Perché": che cosa ha pesato</sub></td>
+    <td align="center" valign="top" width="20%"><a href="docs/assets/screenshots/it/05-archive.png"><img src="docs/assets/screenshots/it/05-archive.png" width="180" alt="L'archivio, da condividere o salvare"></a><br><sub>L'archivio, da condividere o salvare</sub></td>
+  </tr>
+</table>
 
-### The archive
+## Come si usa al tavolo
 
-**Archivio**, on the first screen, keeps the last 200 games with at least one complete trick. You can share or save one game as JSON, or all of them as a `.zip`, and delete them.
+1. **Inserisci i nomi e la chiamata.** I nomi vanno nell'ordine in cui siete seduti, in senso orario. Poi chi sei, chi ha chiamato, quale carta e chi apre. Se inserisci anche le tue otto carte, la stima migliora molto.
+2. **Tocca le carte man mano che escono.** L'app sa a chi tocca e aggiorna le percentuali. Se sbagli, usa **Annulla**, o tocca una carta sul tavolo per correggere chi l'ha giocata.
+3. **Non hai la carta chiamata?** Se non hai inserito la mano, puoi dirlo all'app con **Non ho…**: ti esclude dai possibili soci, e resta tra te e lei. Con la prima presa al buio te lo chiede dopo che è stato dichiarato il seme.
+4. **Tocca Perché** per vedere quali giocate hanno pesato di più su ogni giocatore.
+5. **Tocca Nuova per chiudere.** Se la carta chiamata non è uscita, l'app ti chiede chi era il socio. La partita finisce nell'**Archivio**, che conserva le ultime 200.
 
-- **Names stay on the phone.** In the files the players are `G1` to `G5`, and `G1` is whoever led the first trick.
-- **Games are not copied to a new phone,** neither by Android's transfer nor by a cloud backup. Export them first if you want to keep them.
-- **Several games together say a little more.** Each file tells which seat was yours. If the table does not change places, the other players can be followed from game to game by how many seats clockwise they are from you.
+In **Regole** trovi ciò che cambia da tavolo a tavolo: senso di gioco, punti oltre 61 e prima presa al buio.
 
-## What is new in 1.3.0
+## Installazione
 
-**The app is now in English too.** It follows the language of the phone: Italian if the phone is in Italian, English otherwise. The globe at the top right changes it at any time, even during a game. The buttons named on this page are the Italian ones. The estimates and the exported files are the same in both languages.
+1. Dal telefono, **[scarica l'APK](https://github.com/DottorBooom/trova-il-socio-project/releases/latest/download/trova-il-socio-latest.apk)**, oppure sceglilo dalla [pagina dell'ultima versione](https://github.com/DottorBooom/trova-il-socio-project/releases/latest).
+2. Apri il file. La prima volta Android ti chiede di consentire al browser di **installare app sconosciute**: consenti e torna indietro.
+3. Tocca **Installa**. Se Play Protect avvisa che non conosce lo sviluppatore, scegli di installare comunque.
 
-## What is new in 1.2.0
+Serve Android 9 o successivo. L'app **non chiede nessun permesso**.
 
-The model is the one of 1.1.0, so its accuracy, described below, has not changed.
+- **Samsung:** se il *Blocco automatico* (Auto Blocker) impedisce l'installazione, disattivalo in *Impostazioni > Sicurezza e privacy*, installa l'app e riattivalo.
+- **Aggiornamenti:** installa la nuova versione sopra la vecchia, senza disinstallare. Partita in corso e archivio restano.
+- **Cambio telefono:** prima esporta l'archivio con **Archivio → Salva tutto**. Contiene i nomi dei giocatori, quindi è escluso apposta dai backup e dal trasferimento di Android.
 
-- **"I don't have the called card".** For players who did not enter their hand. After a blind first trick the app asks once the suit is declared. Only you benefit from the answer: the other players are still judged as if they did not know.
-- **Clearer reasons in "Perché".** Each change is split in two: the player has one card less, and what the choice of the card suggests. The time taken by the last estimate is at the bottom.
-- **Archive and export.** See above, and the [format](docs/game-format.md) of the files.
-- **Games can be repeated on a PC to the last bit.** This needed the engine's own maths, named `portable-1` in the `engineMath` field. Games started on 1.1.0 are archived too, but their replay can differ slightly.
+<details>
+<summary>Verificare il file scaricato (facoltativo)</summary>
 
-## How good the estimate is
+Scarica anche [`trova-il-socio-latest.apk.sha256`](https://github.com/DottorBooom/trova-il-socio-project/releases/latest/download/trova-il-socio-latest.apk.sha256) nella stessa cartella, poi:
 
-For each possible partner, the app samples thousands of deals that fit the cards seen so far, and weighs each one by how plausible the plays would have been.
+```sh
+sha256sum -c trova-il-socio-latest.apk.sha256
+```
 
-Its accuracy has only been measured on simulated players, never yet on games between people. Five kinds of bots were used:
+Su Windows, in PowerShell, confronta il codice a mano con `Get-FileHash trova-il-socio-latest.apk`.
 
-| Bots | How they play | Games |
-|---|---|--:|
-| **Scoring** | with a model similar to the app's | 2,000 |
-| **Rules** | by simple rules of thumb | 2,000 |
-| **Holdout** | by other rules, counting the cards gone | 2,000 |
-| **Delayed reveal** | like Holdout, but the partner hides at first | 2,000 |
-| **Mixed table** | five different players who make mistakes, with weak calls and partners who bluff | 4,000 |
+</details>
 
-The first four were looked at while the model was being developed. Only Mixed table is a true test: it was [written and frozen](docs/third-bot-protocol.md), along with the rule to decide on the release, before the app met it.
+## Ultima versione
 
-### How often it is right
+**`v1.3.0`**
 
-How often the real partner was ranked first, seen by an opponent of the caller who entered their hand, while the called card was still hidden. Guessing at random gives 33%.
+- **Italiano e inglese.** Segue la lingua del telefono, e il globo in alto a destra la cambia anche a metà partita.
 
-| After trick | Scoring | Rules | Holdout | Delayed reveal | Mixed table |
-|---|--:|--:|--:|--:|--:|
-| 1 | 46% | 45% | 46% | 42% | 44% |
-| 2 | 56% | 53% | 50% | 50% | 49% |
-| 3 | 61% | 59% | 58% | 57% | 55% |
-| 4 | 63% | 65% | 62% | 65% | 58% |
-| 5 | 68% | 70% | 66% | 73% | 62% |
-| 6 | 68% | 72% | 69% | 77% | 67% |
-| 7 | 76% | 76% | 72% | 76% | 72% |
+Dalle versioni 1.2:
 
-### What changed in 1.1.0
+- **"Non ho la carta chiamata",** anche dopo una prima presa al buio.
+- **"Perché" più chiaro:** separa l'effetto di avere una carta in meno da quello della carta scelta.
+- **Archivio** delle ultime 200 partite, da esportare in JSON o `.zip` senza nomi.
+- **Calcolo verificabile:** una partita esportata si ripete su un PC con gli stessi identici numeri (`diff = 0`).
 
-Trumps cost more to give up, the more so the higher they are, and callers are expected to hold more trumps than chance would give them. The log loss measures how good the stated chances are: lower is better. This is the difference from 1.0.1 on the same games, averaged between somebody who only watches and a player who entered their hand, with its 95% interval.
+## Aiutami con partite reali
 
-| Bots | Log loss, 1.1.0 - 1.0.1 |
-|---|--:|
-| Scoring | -0.0004 [-0.0058, +0.0049] |
-| Rules | -0.0211 [-0.0253, -0.0162] |
-| Holdout | -0.0104 [-0.0149, -0.0066] |
-| Delayed reveal | -0.0118 [-0.0159, -0.0077] |
-| **Mixed table** | **-0.0220 [-0.0253, -0.0188]** |
+L'app ha giocato migliaia di partite contro bot, ma **la sua accuratezza con persone vere non è mai stata misurata**. Le tue partite servono, in quest'ordine:
 
-- **No gain against Scoring bots.** There the app also overrates callers playing alone (5.60% on average, against 4.65% in 1.0.1 and 4.5% in truth) and is slightly worse at telling them apart (ROC AUC down by 0.013).
-- **The auction of Mixed table happens to suit the new model.** Its callers hold 2.95 trumps on average and the model expects 2.90. This was not intended, and it explains little of the gain: without that part of the model the log loss would be higher by only 0.0033 for somebody who watches and 0.0034 for a player with a hand.
+1. **a misurare** quanto ci prende davvero, e a tarare il modello probabilistico di oggi;
+2. **solo con abbastanza partite pulite,** eventualmente affiancate a simulazioni, a sperimentare modelli di machine learning o reti neurali.
 
-### Known limits
+### Come mandarle
 
-- **No games between people yet.** Real players may be easier or harder to read than these bots.
-- **The first trick is a little worse.** Against Mixed table, 1.1.0 ranks the partner first 1.0 to 1.6 points less often than 1.0.1 after the first trick. It is ahead from the fourth on.
-- **It is too cautious.** Against Mixed table, when it states 50-70% the truth is 4 to 8 points higher.
-- **Callers who play alone are still hard to spot.** Against Mixed table they get 6.0% on average when they are alone and 4.5% when they are not.
-- **It is slower.** On a PC, 1.1.0 took 24% longer than 1.0.1 for an estimate (14.8 ms instead of 12.0). In 1.2.0 the engine's own maths adds 29% on the Android emulator: the median is 35.2 ms and the 95th percentile 60.3 ms, with 5,000 deals per hypothesis.
-- **Checked on one real phone.** Seven games recorded on 1.2.0 (`portable-1`), six of them trials: four complete and three of one or two tricks. They cover an observer, a player's own hand, the "Non ho..." option (also taken back), a blind first trick and a caller who plays alone.
-  - **Replay:** 7 games out of 7 are exact on a PC, 187 steps in all. Probabilities and ESS match bit by bit, and N is the same.
-  - **Times:** in the first game, with N always 5,000, the median estimate took 74.8 ms and the slowest 117.3 ms.
-  - **When more deals are needed:** in one game (`154e6571`) N rose to 20,000. Those estimates took 169.6 ms in the median and 202.0 ms at most, the slowest of the seven games. The lowest ESS of that game was 201.
-  - **Limits:** validated on a single phone model; no accuracy has been measured on real games yet.
-- **Partners who open up over the game are not modelled.** One version of this idea (half of the partners start under cover, and 15% of those open up at each trick) stated better chances for its favourite, but had a slightly worse log loss. The protocol ruled out adopting it from that test, so it waits for real games.
+1. Gioca con l'app tenendo spento **Partita di prova**, e alla fine indica chi era il socio, se lo sai.
+2. Apri **Archivio**. **Condividi tutto** manda uno `.zip` con tutte le partite; toccandone una puoi condividere il suo file JSON.
+3. Invia il file a **`<DATASET_EMAIL>`** con oggetto **`[Dataset] Briscola a 5`**.
 
-## Development
+> Inviando il file acconsenti all'uso anonimo del dataset a fini di ricerca/miglioramento del modello (CC0).
 
-Building needs JDK 21 and the Android SDK, with the packages listed in the [workflow](.github/workflows/build.yml).
+### Che cosa c'è nel file
 
-| Command | What it does |
+- **Nessun nome e nessun ID del dispositivo.** I giocatori sono `G1`-`G5`, e `G1` è chi apre la prima presa. Ci sono le carte, le regole, le stime e l'orario della partita.
+- **Un limite da conoscere.** Il file dice qual era il tuo posto (`userSeat`). Se il tavolo non cambia mai posto, gli altri si possono riconoscere da una partita all'altra dalla distanza da te in senso orario: non si sa chi sono, ma si capisce che sono gli stessi.
+- **L'email** mostra il tuo indirizzo a chi la riceve, ma non entra nel dataset.
+
+### Regole supportate
+
+Briscola a 5 con 40 carte, 8 a testa; si chiama il valore e poi il seme, e ci si può chiamare da soli. Il file registra queste varianti:
+
+| Campo in `rules` | Che cosa dice |
 |---|---|
-| `./gradlew :engine:test` | Tests the rules and the estimate |
-| `./gradlew :app:testDebugUnitTest` | Tests the texts, the setup questions and the archive of the app |
-| `./gradlew :engine:simulate` | Measures the accuracy over bot games, in about a minute |
-| `./gradlew :engine:benchmark` | Measures the speed of the estimate |
-| `./gradlew :engine:replayGames --args="files"` | Repeats the estimates of exported games, bit by bit |
-| `./gradlew :app:assembleRelease` | Builds the APK |
+| `direction` | gioco in senso antiorario o orario |
+| `raiseOnlyOnTwo` | si va oltre 61 solo chiamando il 2 |
+| `blindFirstTrick` | prima presa al buio: mai, con il 2 da un certo punteggio, sempre |
+| `blindMinTarget` | da quanti punti, con il 2 |
+| `trumpCountsInBlindTrick` | se la briscola vale anche nella presa al buio |
 
-- `engine` is plain Kotlin: rules, game state and estimate. The assumptions about how people play are in [`estimator.properties`](engine/src/main/resources/estimator.properties).
-- `app` is the Compose interface.
-- [`docs/game-format.md`](docs/game-format.md) describes the format of the games the app exports.
-- [`docs/third-bot-protocol.md`](docs/third-bot-protocol.md) describes the last validation, fixed before running it.
+Al tuo tavolo si gioca in un altro modo? [Raccontamelo in una issue](https://github.com/DottorBooom/trova-il-socio-project/issues/new?template=model_or_rules.yml).
 
-To publish a new version, raise `appVersion` in [`app/build.gradle.kts`](app/build.gradle.kts) and push to `main`. The workflow signs the APK with a key that is not in the repository, using [`signing/sign.sh`](signing/sign.sh). An APK built elsewhere has another signature, so it cannot update a published one.
+### Come vengono usate
+
+I doppioni si tolgono con `gameId`. Le partite di prova (`isTest: true`) si scartano, e quelle con correzioni (`hasCorrections: true`) si tengono a parte. Ogni file si controlla con `replayGames`. Tutti i campi sono descritti nel [formato dei file](docs/game-format.md).
+
+## Per chi vuole contribuire o fare un fork
+
+La documentazione tecnica è in inglese:
+
+| Documento | Che cosa spiega |
+|---|---|
+| [Algorithm](docs/algorithm.md) | il modello probabilistico, il campionamento, i parametri e le idee per il machine learning |
+| [Architecture](docs/architecture.md) | i moduli, le scelte di progetto, come fare un fork o provare un altro modello |
+| [Benchmarks](docs/benchmarks.md) | tempi su PC, emulatore e telefono, accuratezza contro i bot |
+| [Game format](docs/game-format.md) | il formato JSON delle partite esportate |
+| [Contributing](CONTRIBUTING.md) | come compilare, provare e proporre modifiche |
+
+Hai trovato un errore o vuoi proporre qualcosa? [Apri una issue](https://github.com/DottorBooom/trova-il-socio-project/issues/new/choose), anche in italiano.
+
+Il codice è distribuito con licenza [MIT](LICENSE).
