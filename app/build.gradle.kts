@@ -6,7 +6,7 @@ plugins {
 }
 
 // Raising this and pushing to main publishes a new release.
-val appVersion = "1.1.0"
+val appVersion = "1.2.0"
 
 // The code this build is made from, written in exported games.
 val engineCommit = providers.exec { commandLine("git", "describe", "--always", "--dirty", "--exclude=*", "--abbrev=12") }

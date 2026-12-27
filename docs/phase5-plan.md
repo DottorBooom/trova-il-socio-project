@@ -4,9 +4,9 @@ The aim is to collect real games and to explain the estimates better. The model 
 
 | Step | Content | Status |
 |---|---|---|
-| **A** | "I don't have the called card", causes in the "Perché" tab, cost of the estimate on screen | done, not released |
-| **B** | JSON v1: schema, writing, reading, exact replay on a PC | done, not released |
-| **C** | Archive of the games played, export, question about the partner | done; release `1.2.0` to be approved |
+| **A** | "I don't have the called card", causes in the "Perché" tab, cost of the estimate on screen | released in 1.2.0 |
+| **B** | JSON v1: schema, writing, reading, exact replay on a PC | released in 1.2.0 |
+| **C** | Archive of the games played, export, question about the partner | released in 1.2.0 |
 
 The app keeps asking for no permissions and gains no libraries.
 
@@ -51,6 +51,7 @@ The format is described in [`game-format.md`](game-format.md). It is written and
 
 ## Using real games
 
+- The first game exported from a real phone is replayed on a PC, to check that it is exact there too and to read the real times.
 - The first measure is the current engine as it is, with the metrics used for the bots.
 - Phase 0 and the hidden Markov model of partners who open up (0.50/0.15) are compared only by replaying games on a PC.
 - Games used to tune anything cannot also validate it.

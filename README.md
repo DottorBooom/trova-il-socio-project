@@ -19,10 +19,28 @@ To update, install the newer APK in the same way. The game in progress and the s
 
 1. Enter the names in the order you are sitting, clockwise. The app then follows the direction of play, which is counterclockwise unless you change it.
 2. Say who you are and select your eight cards. This is optional but makes the estimate much better.
-3. Enter the caller, the called card, the target and who leads.
+3. Enter the caller, the called card, the target and who leads. If you did not enter your cards you can still tell the app that you don't have the called one (**Non ho...**).
 4. Tap each card as it is played. The app knows whose turn it is; tap a card on the table to correct who played it, or **Annulla** to undo.
+5. Tap **Nuova** when you are done. If the called card never came out, the app asks who the partner was.
 
-The other tabs show the past tricks, the cards and points still out, and why the estimate moved. **Regole** holds the rules that vary from table to table, such as the blind first trick.
+The other tabs show the past tricks, the cards and points still out, and why the estimate moved (**Perché**). **Regole** holds the rules that vary from table to table, such as the blind first trick.
+
+### The archive
+
+**Archivio**, on the first screen, keeps the last 200 games with at least one complete trick. You can share or save one game as JSON, or all of them as a `.zip`, and delete them.
+
+- **Names stay on the phone.** In the files the players are `G1` to `G5`, and `G1` is whoever led the first trick.
+- **Games are not copied to a new phone,** neither by Android's transfer nor by a cloud backup. Export them first if you want to keep them.
+- **Several games together say a little more.** Each file tells which seat was yours. If the table does not change places, the other players can be followed from game to game by how many seats clockwise they are from you.
+
+## What is new in 1.2.0
+
+The model is the one of 1.1.0, so its accuracy, described below, has not changed.
+
+- **"I don't have the called card".** For players who did not enter their hand. After a blind first trick the app asks once the suit is declared. Only you benefit from the answer: the other players are still judged as if they did not know.
+- **Clearer reasons in "Perché".** Each change is split in two: the player has one card less, and what the choice of the card suggests. The time taken by the last estimate is at the bottom.
+- **Archive and export.** See above, and the [format](docs/game-format.md) of the files.
+- **Games can be repeated on a PC to the last bit.** This needed the engine's own maths, named `portable-1` in the `engineMath` field. Games started on 1.1.0 are archived too, but their replay can differ slightly.
 
 ## How good the estimate is
 
@@ -75,7 +93,8 @@ Trumps cost more to give up, the more so the higher they are, and callers are ex
 - **The first trick is a little worse.** Against Mixed table, 1.1.0 ranks the partner first 1.0 to 1.6 points less often than 1.0.1 after the first trick. It is ahead from the fourth on.
 - **It is too cautious.** Against Mixed table, when it states 50-70% the truth is 4 to 8 points higher.
 - **Callers who play alone are still hard to spot.** Against Mixed table they get 6.0% on average when they are alone and 4.5% when they are not.
-- **It is slower.** On a PC an estimate takes 14.8 ms instead of 12.0, 24% more. It has not been timed on a phone.
+- **It is slower.** On a PC, 1.1.0 took 24% longer than 1.0.1 for an estimate (14.8 ms instead of 12.0). In 1.2.0 the engine's own maths adds 29% on the Android emulator: the median is 35.2 ms and the 95th percentile 60.3 ms, with 5,000 deals per hypothesis.
+- **Not checked on a real phone yet.** Neither the times nor the exact replay: so far they come from an emulator. The first game exported from a phone will tell.
 - **Partners who open up over the game are not modelled.** One version of this idea (half of the partners start under cover, and 15% of those open up at each trick) stated better chances for its favourite, but had a slightly worse log loss. The protocol ruled out adopting it from that test, so it waits for real games.
 
 ## Development
@@ -93,7 +112,7 @@ Building needs JDK 21 and the Android SDK, with the packages listed in the [work
 
 - `engine` is plain Kotlin: rules, game state and estimate. The assumptions about how people play are in [`estimator.properties`](engine/src/main/resources/estimator.properties).
 - `app` is the Compose interface.
-- [`docs/game-format.md`](docs/game-format.md) describes the format of exported games, which the app will write from version 1.2.0 on.
+- [`docs/game-format.md`](docs/game-format.md) describes the format of the games the app exports.
 - [`docs/third-bot-protocol.md`](docs/third-bot-protocol.md) describes the last validation, fixed before running it.
 
 To publish a new version, raise `appVersion` in [`app/build.gradle.kts`](app/build.gradle.kts) and push to `main`. The APK is signed with the key in `app/debug.keystore`, which lets it update earlier versions. Anyone with that key can sign an update, so replace it before making this repository public.
