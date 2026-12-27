@@ -5,8 +5,7 @@ import java.util.Properties
 
 /** How players are expected to choose their cards. See estimator.properties for the meaning. */
 public data class PolicyConfig(
-    val epsilonPerCard: Double,
-    val epsilonCap: Double,
+    val epsilon: Double,
     val temperature: Double,
     val callerPoints: Double,
     val partnerPoints: Double,
@@ -55,8 +54,7 @@ public data class EstimatorConfig(
                 minEffectiveSamples = count("samples.minEffective"),
                 maxSampleFactor = count("samples.maxFactor"),
                 policy = PolicyConfig(
-                    epsilonPerCard = number("policy.epsilonPerCard"),
-                    epsilonCap = number("policy.epsilonCap"),
+                    epsilon = number("policy.epsilon"),
                     temperature = number("policy.temperature"),
                     callerPoints = number("points.caller"),
                     partnerPoints = number("points.partner"),

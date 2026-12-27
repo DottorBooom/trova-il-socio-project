@@ -69,20 +69,20 @@ class RegressionExampleGameTest {
             31.1 33.5 30.3 5.1
             31.1 33.5 30.2 5.2
             31.0 33.5 30.2 5.4
-            32.3 34.9 27.3 5.5
-            13.2 73.3 11.2 2.3
-            13.6 73.6 11.4 1.4
-            14.2 75.7 8.7 1.4
-            16.6 71.5 10.2 1.6
-            10.6 77.3 10.4 1.7
-            10.6 77.1 10.5 1.7
-            7.8 79.4 11.0 1.8
-            7.8 79.4 11.0 1.8
-            7.9 80.2 10.8 1.2
-            8.1 81.4 9.3 1.2
-            9.1 78.5 11.0 1.4
-            9.3 78.6 11.5 0.6
-            9.1 87.0 3.4 0.5
+            32.3 35.0 27.3 5.5
+            13.4 73.0 11.4 2.3
+            13.8 73.2 11.6 1.4
+            14.3 75.4 8.8 1.4
+            16.8 71.2 10.4 1.6
+            10.8 76.9 10.6 1.7
+            10.8 76.8 10.6 1.7
+            8.0 79.1 11.1 1.8
+            8.0 79.1 11.2 1.8
+            8.0 79.9 10.9 1.2
+            8.2 81.1 9.5 1.2
+            9.3 78.2 11.2 1.4
+            9.5 78.3 11.7 0.6
+            9.3 86.7 3.5 0.6
             0.0 100.0 0.0 0.0
             """,
             moments(setup()).map(estimator::estimate),
@@ -104,19 +104,19 @@ class RegressionExampleGameTest {
             24.4 26.2 23.9 5.3
             24.4 26.1 23.7 5.6
             25.4 26.9 21.2 5.8
-            11.9 65.2 10.1 2.7
-            12.2 65.5 10.2 1.7
-            12.8 67.0 7.8 1.7
-            14.4 62.7 8.9 1.9
-            9.4 66.7 9.2 2.0
-            10.6 74.7 10.5 2.3
-            8.0 76.8 10.9 2.4
-            7.9 76.9 10.9 2.3
-            7.9 77.6 10.9 1.5
-            8.0 79.1 9.1 1.6
-            9.3 75.5 10.9 1.8
-            9.7 75.5 11.5 0.8
-            9.6 83.7 3.3 0.8
+            12.0 64.8 10.2 2.7
+            12.3 65.2 10.3 1.7
+            12.9 66.7 7.9 1.7
+            14.6 62.3 9.0 2.0
+            9.5 66.3 9.3 2.0
+            10.7 74.3 10.6 2.3
+            8.1 76.4 11.0 2.4
+            8.0 76.5 11.0 2.4
+            8.0 77.2 11.0 1.6
+            8.1 78.7 9.2 1.6
+            9.4 75.0 11.0 1.8
+            9.9 75.0 11.6 0.8
+            9.8 83.3 3.4 0.8
             0.0 100.0 0.0 0.0
             """,
             moments(setup(me = null, hand = null)).map(estimator::estimate),
@@ -167,9 +167,9 @@ class RegressionExampleGameTest {
         fun percentOf(card: String, role: Role) = 100 * chances(context, hand, role).getValue(card(card))
 
         assertEquals(2.8, percentOf("AD", Role.DEFENDER), 0.051)
-        assertEquals(36.8, percentOf("AD", Role.OPEN_PARTNER), 0.051)
+        assertEquals(36.7, percentOf("AD", Role.OPEN_PARTNER), 0.051)
         assertEquals(6.6, percentOf("AD", Role.COVERT_PARTNER), 0.051)
-        // A low trump is given up less often than a low card of another suit (23.3% each).
+        // A low trump is given up less often than a low card of another suit (23.2% each).
         assertEquals(10.1, percentOf("4C", Role.DEFENDER), 0.051)
     }
 }

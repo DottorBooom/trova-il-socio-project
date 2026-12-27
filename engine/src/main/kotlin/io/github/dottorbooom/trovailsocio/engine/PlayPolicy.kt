@@ -199,8 +199,7 @@ internal class PlayPolicy(private val config: PolicyConfig, trump: Suit, private
             total += likelihood
             if (card == chosen) chosenValue = likelihood
         }
-        val random = (config.epsilonPerCard * handSize).coerceAtMost(config.epsilonCap)
-        return (1 - random) * chosenValue / total + random / handSize
+        return (1 - config.epsilon) * chosenValue / total + config.epsilon / handSize
     }
 
     /** How good it is for this side, from -1 to 1, that [winner] is the winning card for now. */

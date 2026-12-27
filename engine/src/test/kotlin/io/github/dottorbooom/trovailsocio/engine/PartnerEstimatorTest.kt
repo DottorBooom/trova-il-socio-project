@@ -93,7 +93,7 @@ class PartnerEstimatorTest {
 
     @Test
     fun `random plays say nothing beyond how many cards are left`() {
-        val config = fast.copy(policy = fast.policy.copy(epsilonPerCard = 1.0, epsilonCap = 1.0))
+        val config = fast.copy(policy = fast.policy.copy(epsilon = 1.0))
         val game = twoLoadsForCaller.playAll("6S 7S")
         // Seats 0 and 1 have five cards left, the others six.
         val weights = listOf(0.05 * 5, 0.2375 * 5, 0.2375 * 6, 0.2375 * 6, 0.2375 * 6)
