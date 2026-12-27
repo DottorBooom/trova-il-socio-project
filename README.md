@@ -94,7 +94,11 @@ Trumps cost more to give up, the more so the higher they are, and callers are ex
 - **It is too cautious.** Against Mixed table, when it states 50-70% the truth is 4 to 8 points higher.
 - **Callers who play alone are still hard to spot.** Against Mixed table they get 6.0% on average when they are alone and 4.5% when they are not.
 - **It is slower.** On a PC, 1.1.0 took 24% longer than 1.0.1 for an estimate (14.8 ms instead of 12.0). In 1.2.0 the engine's own maths adds 29% on the Android emulator: the median is 35.2 ms and the 95th percentile 60.3 ms, with 5,000 deals per hypothesis.
-- **Not checked on a real phone yet.** Neither the times nor the exact replay: so far they come from an emulator. The first game exported from a phone will tell.
+- **Checked on one real phone, with one game.** It was a complete game on 1.2.0 (`portable-1`), recorded as an observer: 41 steps, 36 of them simulated.
+  - **Replay:** exact on a PC. Probabilities and ESS match bit by bit, and N is the same.
+  - **Times:** the median estimate took 74.8 ms, the 95th percentile 99.7 ms and the slowest 117.3 ms, 2.55 s in all. The median grew from 38.9 ms in the first trick to 95.3 ms in the seventh. N was always 5,000, and the lowest ESS was 1,780.
+  - **When more deals are needed:** N can grow up to four times, to 20,000. Late in a game that could take up to about 0.35-0.47 s on that phone. This is worked out from the times above, not measured.
+  - **Still to check on a real phone:** games with the user's own hand, the "Non ho..." option, a blind first trick, a caller who plays alone, estimates that do need more deals, and other phone models.
 - **Partners who open up over the game are not modelled.** One version of this idea (half of the partners start under cover, and 15% of those open up at each trick) stated better chances for its favourite, but had a slightly worse log loss. The protocol ruled out adopting it from that test, so it waits for real games.
 
 ## Development
