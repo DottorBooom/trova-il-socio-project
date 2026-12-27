@@ -1,6 +1,6 @@
 # Phase 5: real games and clearer explanations
 
-The aim is to collect real games and to explain the estimates better. The model does not change: `estimator.properties` and the scores in `PlayPolicy.kt` stay as they are in `eaec287`, and no parameter is tuned on real games until that is decided separately.
+The aim is to collect real games and to explain the estimates better. The model does not change: `estimator.properties` and the scores in `PlayPolicy.kt` stay as they are in `a543781`, and no parameter is tuned on real games until that is decided separately.
 
 | Step | Content | Status |
 |---|---|---|

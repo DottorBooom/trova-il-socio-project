@@ -119,4 +119,4 @@ Building needs JDK 21 and the Android SDK, with the packages listed in the [work
 - [`docs/game-format.md`](docs/game-format.md) describes the format of the games the app exports.
 - [`docs/third-bot-protocol.md`](docs/third-bot-protocol.md) describes the last validation, fixed before running it.
 
-To publish a new version, raise `appVersion` in [`app/build.gradle.kts`](app/build.gradle.kts) and push to `main`. The APK is signed with the key in `app/debug.keystore`, which lets it update earlier versions. Anyone with that key can sign an update, so replace it before making this repository public.
+To publish a new version, raise `appVersion` in [`app/build.gradle.kts`](app/build.gradle.kts) and push to `main`. The workflow signs the APK with a key that is not in the repository, using [`signing/sign.sh`](signing/sign.sh). An APK built elsewhere has another signature, so it cannot update a published one.

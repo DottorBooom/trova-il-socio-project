@@ -6,7 +6,7 @@ plugins {
 }
 
 // Raising this and pushing to main publishes a new release.
-val appVersion = "1.2.0"
+val appVersion = "1.2.1"
 
 // The code this build is made from, written in exported games.
 val engineCommit = providers.exec { commandLine("git", "describe", "--always", "--dirty", "--exclude=*", "--abbrev=12") }
@@ -21,7 +21,8 @@ android {
 
     defaultConfig {
         applicationId = "io.github.dottorbooom.trovailsocio"
-        minSdk = 26
+        // Android 9: the first version that lets an app change its signing key. See signing/sign.sh.
+        minSdk = 28
         targetSdk = 37
         // 1.2.3 becomes 10203: Android accepts an update only if this number grows.
         versionCode = appVersion.split(".").fold(0) { code, part -> code * 100 + part.toInt() }
@@ -31,19 +32,10 @@ android {
 
     buildFeatures { buildConfig = true }
 
-    signingConfigs {
-        // A fixed key kept in this private repository, so that every build can update the previous one.
-        getByName("debug") {
-            storeFile = file("debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
-        }
-    }
-
     buildTypes {
         release {
             optimization { enable = true }
+            // The debug key of this computer. The workflow signs published APKs again with the real one.
             signingConfig = signingConfigs.getByName("debug")
         }
     }

@@ -20,7 +20,7 @@ The app exports one game as `.json`, or its whole archive as a `.zip` of such fi
 |---|---|
 | `schemaVersion` | 1 |
 | `gameId`, `startedAtEpochSec`, `endedAtEpochSec` | random identifier of this game, and times; may be null |
-| `appVersion`, `engineCommit` | the build that exported the game; a commit ending in `-dirty` had local changes |
+| `appVersion`, `engineCommit` | the build that exported the game; a commit ending in `-dirty` had local changes. The history was rewritten after 1.2.0 without touching the files, so for games of that version use the tag `v1.2.0` |
 | `engineMath` | version of the engine's own maths, now `portable-1`: see below |
 | `engineConfig` | every setting in use, by its name in `estimator.properties` |
 | `seed` | seed of the random generator |

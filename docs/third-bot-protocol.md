@@ -6,8 +6,8 @@ This document and the bot it describes (`MixedTableBot.kt`, `BotKind.MIXED_TABLE
 
 | Version | Engine source |
 |---|---|
-| **Phase 0** (released in 1.0.1) | commit `fb5138d` |
-| **Current** | commit `eaec287`, identical to the one in the commit that adds this file |
+| **Phase 0** (released in 1.0.1) | commit `1323fde` |
+| **Current** | commit `a543781`, identical to the one in the commit that adds this file |
 
 ## 1. The bot
 
@@ -161,7 +161,7 @@ No games are added to settle a doubt, and no threshold changes. `Decide` compute
 ### 2.5 After the decision
 
 - **GO:** 1.1.0 may be released with the current engine, after a separate confirmation.
-- **NO-GO:** 1.1.0 is not released with it. The natural base for the next phase would be `main` with the three old settings (`cost.trump=0.6`, `cost.trumpRank=0.2`, `prior.callerSuitTilt=0`), but on 200 old games its estimates differ from `fb5138d` by up to 5.2 points. **Before choosing the base** both are run on the same games, with the same seeds, at 1,000 and at 20,000 samples per hypothesis, and each against itself with another seed. If the gap shrinks like the noise does, it is sampling noise; if part of it stays, it comes from the handling of edge cases or from other changes, and is traced before going on.
+- **NO-GO:** 1.1.0 is not released with it. The natural base for the next phase would be `main` with the three old settings (`cost.trump=0.6`, `cost.trumpRank=0.2`, `prior.callerSuitTilt=0`), but on 200 old games its estimates differ from `1323fde` by up to 5.2 points. **Before choosing the base** both are run on the same games, with the same seeds, at 1,000 and at 20,000 samples per hypothesis, and each against itself with another seed. If the gap shrinks like the noise does, it is sampling noise; if part of it stays, it comes from the handling of edge cases or from other changes, and is traced before going on.
 
 ### 2.6 Validity
 
@@ -181,8 +181,8 @@ No games are added to settle a doubt, and no threshold changes. `Decide` compute
 | Version | Engine | Settings |
 |---|---|---|
 | No prior on the caller's hand | current | `prior.callerSuitTilt=0` |
-| Partner opening up over the game | local branch, commit `8bb199b` | `covert.probability=0.80`, `covert.revealChance=0.15` |
-| The same, from the usual start | local branch, commit `8bb199b` | `covert.probability=0.50`, `covert.revealChance=0.15` |
+| Partner opening up over the game | local branch, commit `b7c460b` | `covert.probability=0.80`, `covert.revealChance=0.15` |
+| The same, from the usual start | local branch, commit `b7c460b` | `covert.probability=0.50`, `covert.revealChance=0.15` |
 
 None of them can enter the app because of this run.
 

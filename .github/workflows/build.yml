@@ -67,14 +67,25 @@ jobs:
       GH_REPO: ${{ github.repository }}
       TAG: v${{ needs.apk.outputs.version }}
     steps:
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           name: apk
-      - name: Publish the release, unless this version is already out
+          path: unsigned
+      - name: Install the Android SDK packages
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "build-tools;37.0.0" > /dev/null
+      - name: Sign the APK and publish the release, unless this version is already out
+        env:
+          KEYSTORE: ${{ secrets.RELEASE_KEYSTORE }}
+          KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          APK: trova-il-socio-${{ needs.apk.outputs.version }}.apk
         run: |
           if gh release view "$TAG" > /dev/null 2>&1; then
             echo "$TAG is already published: raise appVersion in app/build.gradle.kts to release again."
           else
-            gh release create "$TAG" trova-il-socio-*.apk --target "$GITHUB_SHA" --title "Trova il socio $TAG" \
+            umask 077
+            base64 --decode <<< "$KEYSTORE" > "$RUNNER_TEMP/release.p12"
+            signing/sign.sh "$RUNNER_TEMP/release.p12" "unsigned/$APK" "$APK"
+            gh release create "$TAG" "$APK" --target "$GITHUB_SHA" --title "Trova il socio $TAG" \
               --notes "Download the APK below on your phone and open it to install or update the app."
           fi
