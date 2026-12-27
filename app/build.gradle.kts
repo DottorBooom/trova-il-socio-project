@@ -6,7 +6,7 @@ plugins {
 }
 
 // Raising this and pushing to main publishes a new release.
-val appVersion = "1.0.1"
+val appVersion = "1.1.0"
 
 android {
     namespace = "io.github.dottorbooom.trovailsocio"

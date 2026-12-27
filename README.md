@@ -28,19 +28,55 @@ The other tabs show the past tricks, the cards and points still out, and why the
 
 For each possible partner, the app samples thousands of deals that fit the cards seen so far, and weighs each one by how plausible the plays would have been.
 
-This is how often the real partner was ranked first in 1,000 simulated games for each kind of bot, seen by an opponent of the caller who entered their hand, while the called card was still hidden. Guessing at random gives 33%.
+Its accuracy has only been measured on simulated players, never yet on games between people. Five kinds of bots were used:
 
-| After trick | Bots similar to the model | Bots following simple rules |
-|---|---|---|
-| 1 | 45% | 42% |
-| 2 | 52% | 50% |
-| 3 | 58% | 53% |
-| 4 | 62% | 57% |
-| 5 | 65% | 67% |
-| 6 | 70% | 70% |
-| 7 | 77% | 74% |
+| Bots | How they play | Games |
+|---|---|--:|
+| **Scoring** | with a model similar to the app's | 2,000 |
+| **Rules** | by simple rules of thumb | 2,000 |
+| **Holdout** | by other rules, counting the cards gone | 2,000 |
+| **Delayed reveal** | like Holdout, but the partner hides at first | 2,000 |
+| **Mixed table** | five different players who make mistakes, with weak calls and partners who bluff | 4,000 |
 
-Real players may be easier or harder to read than these bots. The app is also practically unable to tell when the caller has called a card of their own and plays alone.
+The first four were looked at while the model was being developed. Only Mixed table is a true test: it was [written and frozen](docs/third-bot-protocol.md), along with the rule to decide on the release, before the app met it.
+
+### How often it is right
+
+How often the real partner was ranked first, seen by an opponent of the caller who entered their hand, while the called card was still hidden. Guessing at random gives 33%.
+
+| After trick | Scoring | Rules | Holdout | Delayed reveal | Mixed table |
+|---|--:|--:|--:|--:|--:|
+| 1 | 46% | 45% | 46% | 42% | 44% |
+| 2 | 56% | 53% | 50% | 50% | 49% |
+| 3 | 61% | 59% | 58% | 57% | 55% |
+| 4 | 63% | 65% | 62% | 65% | 58% |
+| 5 | 68% | 70% | 66% | 73% | 62% |
+| 6 | 68% | 72% | 69% | 77% | 67% |
+| 7 | 76% | 76% | 72% | 76% | 72% |
+
+### What changed in 1.1.0
+
+Trumps cost more to give up, the more so the higher they are, and callers are expected to hold more trumps than chance would give them. The log loss measures how good the stated chances are: lower is better. This is the difference from 1.0.1 on the same games, averaged between somebody who only watches and a player who entered their hand, with its 95% interval.
+
+| Bots | Log loss, 1.1.0 - 1.0.1 |
+|---|--:|
+| Scoring | -0.0004 [-0.0058, +0.0049] |
+| Rules | -0.0211 [-0.0253, -0.0162] |
+| Holdout | -0.0104 [-0.0149, -0.0066] |
+| Delayed reveal | -0.0118 [-0.0159, -0.0077] |
+| **Mixed table** | **-0.0220 [-0.0253, -0.0188]** |
+
+- **No gain against Scoring bots.** There the app also overrates callers playing alone (5.60% on average, against 4.65% in 1.0.1 and 4.5% in truth) and is slightly worse at telling them apart (ROC AUC down by 0.013).
+- **The auction of Mixed table happens to suit the new model.** Its callers hold 2.95 trumps on average and the model expects 2.90. This was not intended, and it explains little of the gain: without that part of the model the log loss would be higher by only 0.0033 for somebody who watches and 0.0034 for a player with a hand.
+
+### Known limits
+
+- **No games between people yet.** Real players may be easier or harder to read than these bots.
+- **The first trick is a little worse.** Against Mixed table, 1.1.0 ranks the partner first 1.0 to 1.6 points less often than 1.0.1 after the first trick. It is ahead from the fourth on.
+- **It is too cautious.** Against Mixed table, when it states 50-70% the truth is 4 to 8 points higher.
+- **Callers who play alone are still hard to spot.** Against Mixed table they get 6.0% on average when they are alone and 4.5% when they are not.
+- **It is slower.** On a PC an estimate takes 14.8 ms instead of 12.0, 24% more. It has not been timed on a phone.
+- **Partners who open up over the game are not modelled.** One version of this idea (half of the partners start under cover, and 15% of those open up at each trick) stated better chances for its favourite, but had a slightly worse log loss. The protocol ruled out adopting it from that test, so it waits for real games.
 
 ## Development
 
@@ -55,5 +91,6 @@ Building needs JDK 21 and the Android SDK, with the packages listed in the [work
 
 - `engine` is plain Kotlin: rules, game state and estimate. The assumptions about how people play are in [`estimator.properties`](engine/src/main/resources/estimator.properties).
 - `app` is the Compose interface.
+- [`docs/third-bot-protocol.md`](docs/third-bot-protocol.md) describes the last validation, fixed before running it.
 
 To publish a new version, raise `appVersion` in [`app/build.gradle.kts`](app/build.gradle.kts) and push to `main`. The APK is signed with the key in `app/debug.keystore`, which lets it update earlier versions. Anyone with that key can sign an update, so replace it before making this repository public.
