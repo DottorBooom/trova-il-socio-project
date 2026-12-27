@@ -29,6 +29,7 @@ public data class PolicyConfig(
 /** Settings of [PartnerEstimator]. See estimator.properties for the meaning. */
 public data class EstimatorConfig(
     val callerAlonePrior: Double,
+    val callerSuitTilt: Double,
     val shownSamples: Int,
     val publicSamples: Int,
     val minEffectiveSamples: Int,
@@ -49,6 +50,7 @@ public data class EstimatorConfig(
             fun count(key: String) = text(key).toInt()
             return EstimatorConfig(
                 callerAlonePrior = number("prior.callerAlone"),
+                callerSuitTilt = number("prior.callerSuitTilt"),
                 shownSamples = count("samples.shown"),
                 publicSamples = count("samples.public"),
                 minEffectiveSamples = count("samples.minEffective"),

@@ -26,7 +26,8 @@ public data class PartnerEstimate(
  * Estimates who the secret partner is from the cards played, by weighted Monte Carlo.
  *
  * For every possible holder of the called card it samples deals consistent with what is known, and
- * weighs each one by how plausible the plays seen so far would have been with those hands.
+ * weighs each one by how plausible the plays seen so far would have been with those hands. Callers
+ * are dealt more cards of the suit they called than chance would give them.
  *
  * Other players do not know the user's hand. Their choices are therefore judged against a second,
  * public estimate that ignores it, computed at each earlier play and cached here. An instance can
@@ -139,24 +140,60 @@ public class PartnerEstimator(
         private val knownSeat = if (myHand == null) -1 else checkNotNull(setup.me)
         private val slots = freeSlots(setup, steps.map { it.play }, myHand != null)
         private val prior = prior(setup)
+        private val trumps = Card.DECK.filter { it.suit == calledCard.suit }.fold(0L) { mask, card -> mask or bit(card.index) }
         private val knownCards = LongArray(PLAYER_COUNT)
+
+        /** What was known before the first play that counts: my hand and the blind trick, if any. */
+        private val knownAtStart: LongArray
+
+        /** Trumps first. */
         private val hiddenCards: IntArray
+        private val hiddenTrumps: Int
 
         init {
-            for (step in steps) {
-                knownCards[step.play.player] = knownCards[step.play.player] or bit(step.play.card.index)
+            fun show(seat: Int, card: Card) {
+                knownCards[seat] = knownCards[seat] or bit(card.index)
             }
-            myHand?.forEach { knownCards[knownSeat] = knownCards[knownSeat] or bit(it.index) }
+            myHand?.forEach { show(knownSeat, it) }
+            val (blind, open) = steps.partition { it.context == null }
+            blind.forEach { show(it.play.player, it.play.card) }
+            knownAtStart = knownCards.copyOf()
+            open.forEach { show(it.play.player, it.play.card) }
             val known = knownCards.fold(called) { all, cards -> all or cards }
-            hiddenCards = Card.DECK.map { it.index }.filter { known and bit(it) == 0L }.toIntArray()
+            val (hiddenTrump, hiddenPlain) = Card.DECK.map { it.index }.filter { known and bit(it) == 0L }
+                .partition { trumps and bit(it) != 0L }
+            hiddenCards = (hiddenTrump + hiddenPlain).toIntArray()
+            hiddenTrumps = hiddenTrump.size
+        }
+
+        /**
+         * How likely it is that the caller has 0, 1, 2... more trumps among the cards not [seen] yet,
+         * if [holder] has the called card. The sum, not 1, compares this with other moments of the game.
+         */
+        private fun trumpWeights(holder: Int, seen: LongArray): DoubleArray {
+            val known = seen.fold(called) { all, cards -> all or cards }
+            val leftTrumps = (trumps and known.inv()).countOneBits()
+            val left = DECK_SIZE - known.countOneBits()
+            val hand = if (holder == caller) seen[caller] or called else seen[caller]
+            val missing = HAND_SIZE - hand.countOneBits()
+            return DoubleArray(missing + 1) { count ->
+                val chance = combinations(leftTrumps, count) * combinations(left - leftTrumps, missing - count) / combinations(left, missing)
+                chance * exp(config.callerSuitTilt * ((hand and trumps).countOneBits() + count))
+            }
+        }
+
+        /** The initial weight of a hypothesis, given only which cards were seen and where. */
+        private fun logPrior(holder: Int): Double {
+            // A holder with more unknown cards is compatible with proportionally more deals.
+            val fit = trumpWeights(holder, knownCards).sum() / trumpWeights(holder, knownAtStart).sum()
+            return ln(prior[holder] * slots[holder] * fit)
         }
 
         fun estimate(policy: PlayPolicy, samples: Int): PartnerEstimate {
-            // A holder with more unknown cards is compatible with proportionally more deals.
             val hypotheses = (0 until PLAYER_COUNT).filter { prior[it] * slots[it] > 0 }
             val informative = steps.filter { it.context != null && it.play.player != knownSeat }
             if (informative.isEmpty()) {
-                return normalize(hypotheses.associateWith { ln(prior[it] * slots[it]) }, null)
+                return normalize(hypotheses.associateWith(::logPrior), null)
             }
             val weights = hypotheses.associateWithTo(LinkedHashMap()) { DoubleArray(0) }
             var pending = hypotheses
@@ -168,7 +205,7 @@ public class PartnerEstimator(
                 if (target > samples * config.maxSampleFactor) break
             }
             return normalize(
-                weights.mapValues { (holder, logs) -> ln(prior[holder] * slots[holder]) + logMean(logs) },
+                weights.mapValues { (holder, logs) -> logPrior(holder) + logMean(logs) },
                 weights.values.minOf(::effectiveSamples),
             )
         }
@@ -213,9 +250,10 @@ public class PartnerEstimator(
         ): DoubleArray {
             val deck = hiddenCards.copyOf()
             val hands = LongArray(PLAYER_COUNT)
+            val trumpWeights = trumpWeights(holder, knownCards)
             val covertShare = config.policy.covertProbability
             return DoubleArray(count) {
-                deal(holder, deck, hands, random)
+                deal(holder, trumpWeights, deck, hands, random)
                 var log = 0.0
                 // Both partner styles are weighed on every deal, instead of drawing one at random.
                 var openLog = 0.0
@@ -241,29 +279,59 @@ public class PartnerEstimator(
         }
 
         /** Fills [hands] with a random deal in which [holder] has the called card. */
-        private fun deal(holder: Int, deck: IntArray, hands: LongArray, random: SplittableRandom) {
-            var next = 0
+        private fun deal(holder: Int, trumpWeights: DoubleArray, deck: IntArray, hands: LongArray, random: SplittableRandom) {
+            hiddenCards.copyInto(deck)
+            // The caller comes first: how many trumps, then which ones, then the other cards.
+            val trumpCount = pick(trumpWeights, random)
+            val plainCount = trumpWeights.lastIndex - trumpCount
+            hands[caller] = knownCards[caller] or draw(deck, 0, hiddenTrumps, trumpCount, random) or
+                draw(deck, hiddenTrumps, deck.size, plainCount, random)
+            // The cards given out stay at the start of the deck.
+            repeat(plainCount) { swap(deck, trumpCount + it, hiddenTrumps + it) }
+            var next = trumpWeights.lastIndex
             for (seat in 0 until PLAYER_COUNT) {
-                var hand = knownCards[seat]
-                var missing = slots[seat]
-                if (seat == holder) {
-                    hand = hand or called
-                    missing--
-                }
-                repeat(missing) {
-                    val picked = random.nextInt(next, deck.size)
-                    val card = deck[picked]
-                    deck[picked] = deck[next]
-                    deck[next++] = card
-                    hand = hand or bit(card)
-                }
-                hands[seat] = hand
+                if (seat == caller) continue
+                val missing = if (seat == holder) slots[seat] - 1 else slots[seat]
+                hands[seat] = knownCards[seat] or draw(deck, next, deck.size, missing, random)
+                next += missing
             }
+            hands[holder] = hands[holder] or called
         }
     }
 
     private companion object {
         const val CHUNK_SIZE = 250
+
+        fun swap(deck: IntArray, a: Int, b: Int) {
+            val card = deck[a]
+            deck[a] = deck[b]
+            deck[b] = card
+        }
+
+        /** Brings [count] random cards of the given part of the [deck] to its start, and returns them as a mask. */
+        fun draw(deck: IntArray, from: Int, until: Int, count: Int, random: SplittableRandom): Long {
+            var cards = 0L
+            for (position in from until from + count) {
+                swap(deck, position, random.nextInt(position, until))
+                cards = cards or bit(deck[position])
+            }
+            return cards
+        }
+
+        /** A random index, each with a chance proportional to its weight. */
+        fun pick(weights: DoubleArray, random: SplittableRandom): Int {
+            var left = random.nextDouble() * weights.sum()
+            for (index in weights.indices) {
+                left -= weights[index]
+                if (left < 0) return index
+            }
+            return weights.indexOfLast { it > 0 }
+        }
+
+        fun combinations(total: Int, chosen: Int): Double {
+            if (chosen > total) return 0.0
+            return (1..chosen).fold(1.0) { product, i -> product * (total - chosen + i) / i }
+        }
 
         fun logMean(logs: DoubleArray): Double {
             val highest = logs.max()

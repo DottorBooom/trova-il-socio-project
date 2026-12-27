@@ -1,5 +1,6 @@
 package io.github.dottorbooom.trovailsocio.engine
 
+import kotlin.math.exp
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -93,10 +94,46 @@ class PartnerEstimatorTest {
 
     @Test
     fun `random plays say nothing beyond how many cards are left`() {
-        val config = fast.copy(policy = fast.policy.copy(epsilon = 1.0))
+        val config = fast.copy(callerSuitTilt = 0.0, policy = fast.policy.copy(epsilon = 1.0))
         val game = twoLoadsForCaller.playAll("6S 7S")
         // Seats 0 and 1 have five cards left, the others six.
         val weights = listOf(0.05 * 5, 0.2375 * 5, 0.2375 * 6, 0.2375 * 6, 0.2375 * 6)
+        assertProbabilities(weights.map { it / weights.sum() }, PartnerEstimator(config).estimate(game))
+    }
+
+    /** Derived the other way round: the chance of the cards seen, for every trump count the caller may have started with. */
+    @Test
+    fun `with random plays the caller's long suit weighs as much as it should`() {
+        val config = fast.copy(policy = fast.policy.copy(epsilon = 1.0))
+        val game = twoLoadsForCaller.playAll("6S 7S")
+        val shown = List(PLAYER_COUNT) { seat -> game.plays.filter { it.player == seat }.map { it.card } }
+        val (callerTrumps, callerPlain) = shown[0].partition { it.suit == Suit.COPPE }.toList().map { it.size }
+        assertTrue(callerTrumps > 0 && callerPlain > 0)
+
+        /** The chance that a group of [size] cards out of [total] has [wanted] given ones. */
+        fun has(wanted: Int, size: Int, total: Int) = (0 until wanted).fold(1.0) { p, i -> p * maxOf(size - i, 0) / (total - i) }
+
+        val weights = (0 until PLAYER_COUNT).map { holder ->
+            // Nine trumps and thirty other cards are dealt besides the called one.
+            val sizes = List(PLAYER_COUNT) { if (it == holder) HAND_SIZE - 1 else HAND_SIZE }
+            val counts = 0..minOf(9, sizes[0])
+            fun ways(trumps: Int) = 1 / has(trumps, trumps, 9) / has(sizes[0] - trumps, sizes[0] - trumps, 30)
+            val chances = counts.map { ways(it) * exp(config.callerSuitTilt * it) }.let { all -> all.map { it / all.sum() } }
+            val likelihood = counts.sumOf { trumps ->
+                val plain = sizes[0] - trumps
+                val othersTrumps = shown.drop(1).flatten().count { it.suit == Suit.COPPE }
+                val othersPlain = shown.drop(1).flatten().size - othersTrumps
+                // The caller has these cards and not those of the others, who got them in the right seats.
+                chances[trumps] * has(callerTrumps, trumps, 9) * has(callerPlain, plain, 30) *
+                    has(othersTrumps, 9 - trumps, 9 - callerTrumps) * has(othersPlain, 30 - plain, 30 - callerPlain)
+            }
+            var left = 39 - sizes[0]
+            val seats = (1 until PLAYER_COUNT).fold(1.0) { p, seat ->
+                shown[seat].indices.fold(p) { q, i -> q * (sizes[seat] - i) / left-- }
+            }
+            // Random plays: only the size of the hands matters, the same for all the hypotheses.
+            (if (holder == 0) 0.05 else 0.2375) * likelihood * seats
+        }
         assertProbabilities(weights.map { it / weights.sum() }, PartnerEstimator(config).estimate(game))
     }
 

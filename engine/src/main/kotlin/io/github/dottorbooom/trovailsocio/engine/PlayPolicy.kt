@@ -6,7 +6,7 @@ import kotlin.math.pow
 /** How a player is choosing cards. The partner has two styles, open and covert. */
 internal enum class Role { CALLER, LONE_CALLER, OPEN_PARTNER, COVERT_PARTNER, DEFENDER }
 
-private const val DECK_SIZE = 40
+internal const val DECK_SIZE = 40
 
 /** Below this, a sum of probabilities is only rounding noise. */
 private const val MIN_TOTAL = 1e-12
