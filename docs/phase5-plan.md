@@ -1,11 +1,11 @@
 # Phase 5: real games and clearer explanations
 
-The aim is to collect real games and to explain the estimates better. The model does not change: `estimator.properties` and `PlayPolicy.kt` stay as they are in `eaec287`, and no parameter is tuned on real games until that is decided separately.
+The aim is to collect real games and to explain the estimates better. The model does not change: `estimator.properties` and the scores in `PlayPolicy.kt` stay as they are in `eaec287`, and no parameter is tuned on real games until that is decided separately.
 
 | Step | Content | Status |
 |---|---|---|
 | **A** | "I don't have the called card", causes in the "Perché" tab, cost of the estimate on screen | done, not released |
-| **B** | JSON v1: schema, writing, reading, replay on a PC | to be approved |
+| **B** | JSON v1: schema, writing, reading, exact replay on a PC | done, not released |
 | **C** | Archive of the games played, export, question about the partner; release `1.2.0` | to be approved |
 
 The app keeps asking for no permissions and gains no libraries.
@@ -33,40 +33,17 @@ At the bottom of "Perché": time taken by the last estimate, deals sampled for t
 
 ## Step B: JSON v1
 
-Pure Kotlin in `:engine`, no Android and no libraries (`GameExport.kt`, `ReplayGames.kt` for the PC).
+The format is described in [`game-format.md`](game-format.md). It is written and read by plain Kotlin in `:engine`, with no libraries.
 
-### What a file holds
-
-| Group | Fields |
-|---|---|
-| File | `schemaVersion`, `gameId` (random, for this game only), `startedAtEpochSec`, `endedAtEpochSec` |
-| Version | `appVersion`, `engineCommit`, `config` (every setting in use, including the user's own chance of a caller playing alone), `seed` of the random generator |
-| Table | `rules`, `callerSeat`, `openerSeat`, `userSeat`, `userHand`, `userRuledOutCalledCard`, `calledCard`, `target`, `blindTrick` |
-| Plays | `trick`, `seat`, `card`, after undos and corrections |
-| Estimates | after each play: `probabilities` as shown and as unrounded doubles, `samples` (final N, after any doubling), `effectiveSamples`, `durationMs` |
-| Outcome | `partnerSeat`, `isSolo`, `source`: `CALLED_CARD`, `DECLARED` by the user at the end, or `UNKNOWN`; `isComplete` |
-| Quality | `undoCount`, `correctionCount`, `isTrial` |
-
-### Privacy
-
-- **No names.** Players are `G1` to `G5`, by position at the table in that game alone. No alias lasts from one game to the next, so the seats of the app's own list, which tends to stay the same, must not be exported as they are: `G1` is the player who opens, and the others follow clockwise.
-- **Nothing about the device:** no identifier and no model.
-- A test looks for every name entered in the exported text.
-
-### To settle before writing it
-
-Renumbering the seats changes which random numbers go to which player. Replaying an exported game therefore gives the same estimates every time, but they differ from those of the phone by sampling noise. Comparing them within that noise is proposed. The accuracy on the phone is measured on the exported doubles, so it is not affected.
-
-### Tests
-
-- Write, read and compare simulated games: with a hand, without, as an observer, blind, interrupted, corrected.
-- Clear errors for repeated cards, impossible turns, unknown schema versions and truncated files.
-- Replaying a file twice gives the same numbers; against the exported ones, only the sampling noise.
+- Seats are counted from whoever led the first trick, both in the file and in the estimate itself, so a PC repeats the estimates of the phone **to the last bit**. Tests check it on games computed on Android: with a hand, as an observer, without the called card, blind, with a caller alone, corrected and interrupted.
+- That also needed the engine's own `exp`, `ln`, powers and random generator. They move the probabilities of 1.1.0 by less than 1e-14.
+- Games already in progress keep the old seats and are marked, since their replay can differ by sampling noise.
+- The app records what a file needs, but cannot export yet: that is step C.
 
 ## Step C: archive and export
 
 - Every game is kept in the private storage of the app. A game closed with "Nuova" **before its first trick is complete is not kept**.
-- Games with undos or corrections are flagged by the app; the user can mark a game as a trial. Both can be left out of an analysis.
+- Games with undos or corrections are flagged by the app (`hasCorrections`); the user can mark a game as a trial (`isTest`). Both can be left out of an analysis.
 - **At most 200 games**, the oldest making room for the newest. Games can be deleted one by one or all together.
 - If a game is closed before the partner is known, the app asks who it was; "I don't know" is an answer.
 - Export of one game or of all of them, through the system's share sheet or file picker. The app sends nothing by itself.

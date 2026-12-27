@@ -1,8 +1,5 @@
 package io.github.dottorbooom.trovailsocio.engine
 
-import kotlin.math.exp
-import kotlin.math.pow
-
 /** How a player is choosing cards. The partner has two styles, open and covert. */
 internal enum class Role { CALLER, LONE_CALLER, OPEN_PARTNER, COVERT_PARTNER, DEFENDER }
 
@@ -94,7 +91,7 @@ internal class PlayPolicy(private val config: PolicyConfig, trump: Suit, private
         val handSize = HAND_SIZE - trickIndex
         val unseen = DECK_SIZE - java.lang.Long.bitCount(played) - handSize
         val progress = trickIndex / (HAND_SIZE - 1.0)
-        val costScale = if (config.costDecay <= 0) 1.0 else (1 - progress).pow(config.costDecay)
+        val costScale = if (config.costDecay <= 0) 1.0 else portableExp(config.costDecay * portableLn(1 - progress))
         val bluff = bluff(progress, tablePoints)
         return PlayContext(
             played = played,
@@ -113,7 +110,7 @@ internal class PlayPolicy(private val config: PolicyConfig, trump: Suit, private
     private fun holdChance(beaterCount: Int, unseen: Int, handSize: Int, laterCount: Int): Double {
         if (laterCount == 0) return 1.0
         val missing = 1 - (beaterCount.toDouble() / unseen).coerceAtMost(1.0)
-        return (1 - config.contest * (1 - missing.pow(handSize))).pow(laterCount)
+        return portablePower(1 - config.contest * (1 - portablePower(missing, handSize)), laterCount)
     }
 
     /** How much a covert partner is posing as a defender, from 0 to 1. */
@@ -195,7 +192,7 @@ internal class PlayPolicy(private val config: PolicyConfig, trump: Suit, private
             var score = pointWeight * points * sideValue(context, view, takes, if (takes) card else best, unseen)
             score -= context.costs[card]
             if (card == calledCard) score -= view.revealCost
-            val likelihood = exp(score / config.temperature)
+            val likelihood = portableExp(score / config.temperature)
             total += likelihood
             if (card == chosen) chosenValue = likelihood
         }

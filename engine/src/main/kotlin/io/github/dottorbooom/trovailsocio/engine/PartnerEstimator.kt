@@ -1,9 +1,6 @@
 package io.github.dottorbooom.trovailsocio.engine
 
-import java.util.SplittableRandom
 import java.util.stream.IntStream
-import kotlin.math.exp
-import kotlin.math.ln
 
 /**
  * Who may have the called card. [holderProbabilities] has one entry per seat and adds up to 1; the
@@ -186,7 +183,7 @@ public class PartnerEstimator(
             val missing = HAND_SIZE - hand.countOneBits()
             return DoubleArray(missing + 1) { count ->
                 val chance = combinations(leftTrumps, count) * combinations(left - leftTrumps, missing - count) / combinations(left, missing)
-                chance * exp(config.callerSuitTilt * ((hand and trumps).countOneBits() + count))
+                chance * portableExp(config.callerSuitTilt * ((hand and trumps).countOneBits() + count))
             }
         }
 
@@ -194,7 +191,7 @@ public class PartnerEstimator(
         private fun logPrior(holder: Int): Double {
             // A holder with more unknown cards is compatible with proportionally more deals.
             val fit = trumpWeights(holder, knownCards).sum() / trumpWeights(holder, knownAtStart).sum()
-            return ln(prior[holder] * slots[holder] * fit)
+            return portableLn(prior[holder] * slots[holder] * fit)
         }
 
         fun estimate(policy: PlayPolicy, samples: Int): PartnerEstimate {
@@ -221,7 +218,7 @@ public class PartnerEstimator(
 
         private fun normalize(logs: Map<Int, Double>, effectiveSamples: Double?, samples: Int? = null): PartnerEstimate {
             val highest = logs.values.max()
-            val relative = List(PLAYER_COUNT) { seat -> logs[seat]?.let { exp(it - highest) } ?: 0.0 }
+            val relative = List(PLAYER_COUNT) { seat -> logs[seat]?.let { portableExp(it - highest) } ?: 0.0 }
             return PartnerEstimate(caller, relative.map { it / relative.sum() }, effectiveSamples, samples)
         }
 
@@ -242,7 +239,7 @@ public class PartnerEstimator(
                 val (holder, start) = chunks[index]
                 val chunkSeed = listOf(seed, steps.size, holder, start, knownSeat).hashCode().toLong()
                 val size = minOf(CHUNK_SIZE, target - start)
-                results[index] = sample(policy, informative, holder, size, SplittableRandom(chunkSeed))
+                results[index] = sample(policy, informative, holder, size, PortableRandom(chunkSeed))
             }
             for (holder in pending) {
                 weights[holder] = chunks.indices.filter { chunks[it].first == holder }
@@ -255,7 +252,7 @@ public class PartnerEstimator(
             informative: List<Step>,
             holder: Int,
             count: Int,
-            random: SplittableRandom,
+            random: PortableRandom,
         ): DoubleArray {
             val deck = hiddenCards.copyOf()
             val hands = LongArray(PLAYER_COUNT)
@@ -272,7 +269,7 @@ public class PartnerEstimator(
                     val seat = step.play.player
                     val hand = hands[seat] and context.played.inv()
                     val card = step.play.card.index
-                    fun logProbability(role: Role) = ln(policy.probability(context, hand, role.ordinal, card))
+                    fun logProbability(role: Role) = portableLn(policy.probability(context, hand, role.ordinal, card))
                     when {
                         seat == caller ->
                             log += logProbability(if (holder == caller) Role.LONE_CALLER else Role.CALLER)
@@ -283,12 +280,12 @@ public class PartnerEstimator(
                         else -> log += logProbability(Role.DEFENDER)
                     }
                 }
-                log + ln((1 - covertShare) * exp(openLog) + covertShare * exp(covertLog))
+                log + portableLn((1 - covertShare) * portableExp(openLog) + covertShare * portableExp(covertLog))
             }
         }
 
         /** Fills [hands] with a random deal in which [holder] has the called card. */
-        private fun deal(holder: Int, trumpWeights: DoubleArray, deck: IntArray, hands: LongArray, random: SplittableRandom) {
+        private fun deal(holder: Int, trumpWeights: DoubleArray, deck: IntArray, hands: LongArray, random: PortableRandom) {
             hiddenCards.copyInto(deck)
             // The caller comes first: how many trumps, then which ones, then the other cards.
             val trumpCount = pick(trumpWeights, random)
@@ -318,7 +315,7 @@ public class PartnerEstimator(
         }
 
         /** Brings [count] random cards of the given part of the [deck] to its start, and returns them as a mask. */
-        fun draw(deck: IntArray, from: Int, until: Int, count: Int, random: SplittableRandom): Long {
+        fun draw(deck: IntArray, from: Int, until: Int, count: Int, random: PortableRandom): Long {
             var cards = 0L
             for (position in from until from + count) {
                 swap(deck, position, random.nextInt(position, until))
@@ -328,7 +325,7 @@ public class PartnerEstimator(
         }
 
         /** A random index, each with a chance proportional to its weight. */
-        fun pick(weights: DoubleArray, random: SplittableRandom): Int {
+        fun pick(weights: DoubleArray, random: PortableRandom): Int {
             var left = random.nextDouble() * weights.sum()
             for (index in weights.indices) {
                 left -= weights[index]
@@ -344,13 +341,13 @@ public class PartnerEstimator(
 
         fun logMean(logs: DoubleArray): Double {
             val highest = logs.max()
-            return highest + ln(logs.sumOf { exp(it - highest) } / logs.size)
+            return highest + portableLn(logs.sumOf { portableExp(it - highest) } / logs.size)
         }
 
         fun effectiveSamples(logs: DoubleArray): Double {
             val highest = logs.max()
-            val sum = logs.sumOf { exp(it - highest) }
-            return sum * sum / logs.sumOf { exp(2 * (it - highest)) }
+            val sum = logs.sumOf { portableExp(it - highest) }
+            return sum * sum / logs.sumOf { portableExp(2 * (it - highest)) }
         }
     }
 }

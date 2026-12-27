@@ -49,3 +49,4 @@ registerTool("evaluateEstimates", "Evaluate", "Compares recorded versions of the
 registerTool("decideRelease", "Decide", "Applies the rule of docs/third-bot-protocol.md to recorded estimates.")
 registerTool("describeMixedTable", "Describe", "Compares recorded versions by kind of call, caller and partner.")
 registerTool("fingerprintGames", "Fingerprint", "Prints a digest of bot games, to check that two versions see the same ones.")
+registerTool("replayGames", "Replay", "Repeats the estimates of exported games and compares them, bit by bit.")

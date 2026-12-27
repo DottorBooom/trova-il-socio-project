@@ -27,6 +27,29 @@ public object GameCodec {
         return StringWriter().also { properties.store(it, null) }.toString()
     }
 
+    public fun encodeRecord(record: GameRecord): String {
+        val properties = Properties().apply { load(StringReader(encode(record.game))) }
+        properties["record.canonicalSeats"] = record.canonicalSeats.toString()
+        properties["record.hasCorrections"] = record.hasCorrections.toString()
+        properties["record.tookBackExclusion"] = record.tookBackExclusion.toString()
+        properties["record.isTest"] = record.isTest.toString()
+        return StringWriter().also { properties.store(it, null) }.toString()
+    }
+
+    /** Also reads what [encode] writes, which is all that older versions of the app saved. */
+    public fun decodeRecord(text: String): GameRecord {
+        val game = decode(text)
+        val properties = Properties().apply { load(StringReader(text)) }
+        fun flag(key: String) = properties.getProperty("record.$key")?.toBooleanStrict() ?: false
+        return GameRecord(
+            game = game,
+            canonicalSeats = flag("canonicalSeats"),
+            hasCorrections = flag("hasCorrections") || game.events.any { it is GameEvent.PlayerCorrected },
+            tookBackExclusion = flag("tookBackExclusion"),
+            isTest = flag("isTest"),
+        )
+    }
+
     /** Throws an [IllegalArgumentException] if [text] is not a valid saved game. */
     public fun decode(text: String): Game {
         val properties = Properties().apply { load(StringReader(text)) }

@@ -1,6 +1,7 @@
 package io.github.dottorbooom.trovailsocio.engine
 
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /**
  * The change for [seat] in Italian, split into its causes when both matter, for example
@@ -15,6 +16,13 @@ public fun Shift.describeChange(players: List<String>, seat: Int): String {
     val who = if (isOwnPlay && declaredSuit == null) "" else "${players[play.player]} "
     val cause = if (declaredSuit == null) "giocata" else "dichiarazione"
     return "$total (${signedPercent(slotDelta)} ${who}ha una carta in meno, ${signedPercent(infoDelta)} $cause)"
+}
+
+/** A probability as the app shows it: never 0% or 100% unless it is certain. */
+public fun percent(value: Double): String = when {
+    value > 0 && value < 0.01 -> "<1%"
+    value < 1 && value > 0.99 -> ">99%"
+    else -> "${(value * 100).roundToInt()}%"
 }
 
 private const val ZERO = "0,0%"

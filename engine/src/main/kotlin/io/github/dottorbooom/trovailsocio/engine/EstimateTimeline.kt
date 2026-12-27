@@ -31,10 +31,16 @@ public data class Shift(
 )
 
 /** An estimate and how long it took to work it out. */
-public class TimedEstimate(public val estimate: PartnerEstimate, public val millis: Double)
+public data class TimedEstimate(public val estimate: PartnerEstimate, public val millis: Double)
 
-/** The estimate after each play of a game, computing only what is not known yet. */
-public class EstimateTimeline(private val estimator: PartnerEstimator) {
+/**
+ * The estimate after each play of a game, computing only what is not known yet.
+ *
+ * With [canonicalSeats] the estimator is given the [canonical] game. If a correction changes who led
+ * the first trick, everything is therefore computed again. The results are always about the seats
+ * of the game passed.
+ */
+public class EstimateTimeline(private val estimator: PartnerEstimator, private val canonicalSeats: Boolean = false) {
     private val known = mutableListOf<Pair<Game, TimedEstimate>>()
 
     /** Entry n is the estimate after n plays, so the last one is about [game] as it is now. */
@@ -43,7 +49,8 @@ public class EstimateTimeline(private val estimator: PartnerEstimator) {
     /** Like [update]; estimates that were already known keep the time they took back then. */
     @Synchronized
     public fun updateTimed(game: Game): List<TimedEstimate> {
-        val moments = (0..game.plays.size).map(game::after)
+        val estimated = if (canonicalSeats) game.canonical() else game
+        val moments = (0..game.plays.size).map(estimated::after)
         val reusable = known.zip(moments).takeWhile { (entry, moment) -> entry.first == moment }.size
         known.subList(reusable, known.size).clear()
         moments.drop(reusable).mapTo(known) { moment ->
@@ -51,12 +58,14 @@ public class EstimateTimeline(private val estimator: PartnerEstimator) {
             val estimate = estimator.estimate(moment)
             moment to TimedEstimate(estimate, (System.nanoTime() - start) / 1e6)
         }
-        return known.map { it.second }
+        val timeline = known.map { it.second }
+        if (!canonicalSeats) return timeline
+        return timeline.map { it.copy(estimate = it.estimate.rotated(game.openingSeat)) }
     }
 }
 
 /** This game as it was after its first [playCount] cards, corrections included. */
-private fun Game.after(playCount: Int): Game {
+internal fun Game.after(playCount: Int): Game {
     val events = plays.take(playCount).map<Play, GameEvent> { GameEvent.CardPlayed(it.card, it.player) }.toMutableList()
     val suit = trump
     if (setup.isFirstTrickBlind && suit != null && playCount >= PLAYER_COUNT) {

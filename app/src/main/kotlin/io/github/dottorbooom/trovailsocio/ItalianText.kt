@@ -10,7 +10,6 @@ import io.github.dottorbooom.trovailsocio.engine.Shift
 import io.github.dottorbooom.trovailsocio.engine.Suit
 import io.github.dottorbooom.trovailsocio.engine.describeChange
 import java.util.Locale
-import kotlin.math.roundToInt
 
 val Suit.label: String get() = name.lowercase(Locale.ROOT)
 
@@ -81,12 +80,6 @@ val IllegalMove.message: String
         IllegalMove.NO_SUCH_PLAY, IllegalMove.NO_SUCH_PLAYER -> "Correzione non valida"
         IllegalMove.CALLED_CARD_RULED_OUT -> "Hai indicato di non avere la carta chiamata"
     }
-
-fun percent(value: Double): String = when {
-    value > 0 && value < 0.01 -> "<1%"
-    value < 1 && value > 0.99 -> ">99%"
-    else -> "${(value * 100).roundToInt()}%"
-}
 
 /** One sentence about a play that moved the probability of [seat]. */
 fun Shift.explain(players: List<String>, caller: Int, seat: Int): String {

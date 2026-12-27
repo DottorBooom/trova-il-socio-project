@@ -45,9 +45,9 @@ import io.github.dottorbooom.trovailsocio.engine.PartnerEstimate
 import io.github.dottorbooom.trovailsocio.engine.callerSidePoints
 import io.github.dottorbooom.trovailsocio.engine.callerSideWon
 import io.github.dottorbooom.trovailsocio.engine.partnerKnowledge
+import io.github.dottorbooom.trovailsocio.engine.percent
 import io.github.dottorbooom.trovailsocio.label
 import io.github.dottorbooom.trovailsocio.labelWithArticle
-import io.github.dottorbooom.trovailsocio.percent
 import kotlinx.coroutines.delay
 
 private val Tabs = listOf("Partita", "Prese", "Conteggio", "Perché")

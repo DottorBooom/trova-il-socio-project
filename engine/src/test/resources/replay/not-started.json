@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "gameId": null,
+  "startedAtEpochSec": null,
+  "endedAtEpochSec": null,
+  "appVersion": "test",
+  "engineCommit": "test",
+  "engineConfig": {
+    "prior.callerAlone": 0.05,
+    "prior.callerSuitTilt": 0.8174,
+    "samples.shown": 5000,
+    "samples.public": 1000,
+    "samples.minEffective": 200,
+    "samples.maxFactor": 4,
+    "policy.epsilon": 0.04,
+    "policy.temperature": 1.3,
+    "points.caller": 0.2,
+    "points.partner": 0.2,
+    "points.defender": 0.2,
+    "points.expectedPerPlayer": 2.5,
+    "trick.contest": 0.5,
+    "cost.trump": 0.8,
+    "cost.trumpRank": 0.32,
+    "cost.load": 0.8,
+    "cost.figurePoint": 0.1,
+    "cost.decay": 0.0,
+    "cost.reveal": 2.0,
+    "cost.revealOpenFactor": 1.0,
+    "cost.revealLoneFactor": 1.0,
+    "covert.probability": 0.5,
+    "covert.first": 0.8,
+    "covert.last": 0.1,
+    "covert.stopPoints": 20.0
+  },
+  "seed": 0,
+  "canonicalSeats": true,
+  "hasCorrections": false,
+  "isTest": true,
+  "players": [
+    "G1",
+    "G2",
+    "G3",
+    "G4",
+    "G5"
+  ],
+  "rules": {
+    "direction": "clockwise",
+    "raiseOnlyOnTwo": true,
+    "blindFirstTrick": "high_bid_on_two",
+    "blindMinTarget": 70,
+    "trumpCountsInBlindTrick": true
+  },
+  "callerSeat": 2,
+  "target": 61,
+  "calledRank": "3",
+  "calledCard": "3C",
+  "blindTrick": false,
+  "userSeat": null,
+  "userHand": null,
+  "userExcludesCalledCard": false,
+  "userTookBackExclusion": false,
+  "steps": [
+    {"step": 0, "probabilities": [0.23749999999999996, 0.23749999999999996, 0.05, 0.23749999999999996, 0.23749999999999996], "shown": ["24%", "24%", "5%", "24%", "24%"], "samples": null, "effectiveSamples": null, "durationMs": 0.172792}
+  ],
+  "outcome": {
+    "isComplete": false,
+    "isSolo": null,
+    "partnerSeat": null,
+    "source": "unknown"
+  }
+}

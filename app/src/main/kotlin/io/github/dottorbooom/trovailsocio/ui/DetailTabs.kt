@@ -31,13 +31,13 @@ import io.github.dottorbooom.trovailsocio.engine.PartnerEstimate
 import io.github.dottorbooom.trovailsocio.engine.callerSidePoints
 import io.github.dottorbooom.trovailsocio.engine.myRemainingCards
 import io.github.dottorbooom.trovailsocio.engine.partnerKnowledge
+import io.github.dottorbooom.trovailsocio.engine.percent
 import io.github.dottorbooom.trovailsocio.engine.pointsByPlayer
 import io.github.dottorbooom.trovailsocio.engine.remainingCards
 import io.github.dottorbooom.trovailsocio.engine.remainingLoads
 import io.github.dottorbooom.trovailsocio.engine.remainingTrumps
 import io.github.dottorbooom.trovailsocio.estimateDetails
 import io.github.dottorbooom.trovailsocio.explain
-import io.github.dottorbooom.trovailsocio.percent
 import kotlin.math.roundToInt
 import io.github.dottorbooom.trovailsocio.engine.Card as PlayingCard
 

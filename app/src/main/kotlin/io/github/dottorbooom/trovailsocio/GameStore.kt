@@ -6,8 +6,8 @@ import android.util.Log
 import androidx.core.content.edit
 import io.github.dottorbooom.trovailsocio.engine.BlindFirstTrick
 import io.github.dottorbooom.trovailsocio.engine.EstimatorConfig
-import io.github.dottorbooom.trovailsocio.engine.Game
 import io.github.dottorbooom.trovailsocio.engine.GameCodec
+import io.github.dottorbooom.trovailsocio.engine.GameRecord
 import io.github.dottorbooom.trovailsocio.engine.GameRules
 import io.github.dottorbooom.trovailsocio.engine.PLAYER_COUNT
 import io.github.dottorbooom.trovailsocio.engine.PlayDirection
@@ -27,28 +27,28 @@ class GameStore(context: Context) {
     private val gameFile = AtomicFile(File(context.filesDir, "game.properties"))
     private val settings = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
-    fun loadGame(): Game? {
+    fun loadGame(): GameRecord? {
         val text = try {
             gameFile.readFully().decodeToString()
         } catch (_: IOException) {
             return null
         }
         return try {
-            GameCodec.decode(text)
+            GameCodec.decodeRecord(text)
         } catch (e: IllegalArgumentException) {
             Log.w("GameStore", "Discarding an unreadable saved game", e)
             null
         }
     }
 
-    fun saveGame(game: Game?) {
-        if (game == null) {
+    fun saveGame(record: GameRecord?) {
+        if (record == null) {
             gameFile.delete()
             return
         }
         val stream = gameFile.startWrite()
         try {
-            stream.write(GameCodec.encode(game).encodeToByteArray())
+            stream.write(GameCodec.encodeRecord(record).encodeToByteArray())
             gameFile.finishWrite(stream)
         } catch (e: IOException) {
             gameFile.failWrite(stream)
