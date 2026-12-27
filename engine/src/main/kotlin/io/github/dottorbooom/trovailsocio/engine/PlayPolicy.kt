@@ -91,7 +91,7 @@ internal class PlayPolicy(private val config: PolicyConfig, trump: Suit, private
         val handSize = HAND_SIZE - trickIndex
         val unseen = DECK_SIZE - java.lang.Long.bitCount(played) - handSize
         val progress = trickIndex / (HAND_SIZE - 1.0)
-        val costScale = if (config.costDecay <= 0) 1.0 else portableExp(config.costDecay * portableLn(1 - progress))
+        val costScale = if (config.costDecay <= 0) 1.0 else portablePower(1 - progress, config.costDecay)
         val bluff = bluff(progress, tablePoints)
         return PlayContext(
             played = played,

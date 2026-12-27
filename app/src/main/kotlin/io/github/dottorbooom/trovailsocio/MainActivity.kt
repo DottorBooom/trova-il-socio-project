@@ -7,6 +7,11 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import io.github.dottorbooom.trovailsocio.ui.ArchiveScreen
 import io.github.dottorbooom.trovailsocio.ui.GameScreen
 import io.github.dottorbooom.trovailsocio.ui.SetupScreen
 import io.github.dottorbooom.trovailsocio.ui.TrovaIlSocioTheme
@@ -20,10 +25,11 @@ class MainActivity : ComponentActivity() {
         setContent {
             TrovaIlSocioTheme {
                 val game = viewModel.game
-                if (game == null) {
-                    SetupScreen(viewModel.preferences, viewModel::updatePreferences, viewModel::start)
-                } else {
-                    GameScreen(game, viewModel)
+                var showArchive by rememberSaveable { mutableStateOf(false) }
+                when {
+                    game != null -> GameScreen(game, viewModel)
+                    showArchive -> ArchiveScreen(viewModel) { showArchive = false }
+                    else -> SetupScreen(viewModel.preferences, viewModel::updatePreferences, { showArchive = true }, viewModel::start)
                 }
             }
         }

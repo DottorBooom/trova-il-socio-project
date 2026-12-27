@@ -53,6 +53,10 @@ internal fun replaySamples(): List<ReplaySample> {
             setup(caller = caller, opener = 4, me = caller).copy(iDontHaveCalledCard = true)
         })),
         ReplaySample("blind", play(6, { blindSetup(rules = table, me = 0).copy(opener = 2) })),
+        ReplaySample("blind-ruled-out", GameRecord(Game.start(blindSetup(rules = table, me = 1).copy(opener = 3))).let { start ->
+            cards("4D AD 2S 3D 7S").fold(start) { record, card -> record.play(card) }.declareSuit(Suit.COPPE).excludeCalledCard()
+                .play(card("6D")).play(card("7D")).play(card("JD")).play(card("5S"))
+        }),
         ReplaySample("blind-hand", play(7, { hands -> blindSetup(me = 1, myHand = hands[1]).copy(opener = 3) }, Suit.SPADE)),
         ReplaySample("blind-undeclared", GameRecord(Game.start(blindSetup().copy(opener = 4)).playAll("4D AD 2S 3D 7S"))),
         ReplaySample("solo", play(8, { hands -> setup(caller = holder(hands, "3C"), opener = 1, rules = table) }, soon = true)),

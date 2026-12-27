@@ -19,12 +19,17 @@ public data class GameExport(
     val steps: List<TimedEstimate>,
     val holder: Int?,
     val source: OutcomeSource,
-    /** Random, and about this game only. */
-    val gameId: String? = null,
-    val startedAtEpochSec: Long? = null,
     val endedAtEpochSec: Long? = null,
+    /** See [ENGINE_MATH]. */
+    val engineMath: String = ENGINE_MATH,
 ) {
     val game: Game get() = record.game
+
+    /** The same game after the user says who had the called card, or that they do not know. */
+    public fun declareHolder(holder: Int?): GameExport {
+        require(source != OutcomeSource.CALLED_CARD_PLAYED) { "The called card was played: there is nothing to declare" }
+        return copy(holder = holder, source = if (holder == null) OutcomeSource.UNKNOWN else OutcomeSource.DECLARED_AT_END)
+    }
 
     init {
         val setup = game.setup
@@ -44,6 +49,7 @@ public data class GameExport(
         /**
          * Prepares a game for export. The [record] and its [timeline] are about the real seats, and so
          * is [declaredHolder]: who had the called card according to the user, if it was never played.
+         * It is not needed if the user's own hand has it.
          */
         public fun of(
             record: GameRecord,
@@ -53,28 +59,24 @@ public data class GameExport(
             appVersion: String,
             engineCommit: String,
             declaredHolder: Int? = null,
-            gameId: String? = null,
-            startedAtEpochSec: Long? = null,
             endedAtEpochSec: Long? = null,
         ): GameExport {
             val game = record.game
             val shift = -game.openingSeat
-            val holder = if (game.isCalledCardOut) game.partnerKnowledge.holder else declaredHolder
+            val holder = game.partnerKnowledge.holder ?: declaredHolder
             return GameExport(
                 appVersion = appVersion,
                 engineCommit = engineCommit,
                 config = config,
                 seed = seed,
-                record = record.copy(game = game.canonical()),
-                steps = timeline.map { it.copy(estimate = it.estimate.rotated(shift)) },
+                record = record.copy(game = game.canonical(), millis = emptyList()),
+                steps = record.withFirstTimes(timeline).map { it.copy(estimate = it.estimate.rotated(shift)) },
                 holder = holder?.rotated(shift),
                 source = when {
                     game.isCalledCardOut -> OutcomeSource.CALLED_CARD_PLAYED
                     holder != null -> OutcomeSource.DECLARED_AT_END
                     else -> OutcomeSource.UNKNOWN
                 },
-                gameId = gameId,
-                startedAtEpochSec = startedAtEpochSec,
                 endedAtEpochSec = endedAtEpochSec,
             )
         }
@@ -95,11 +97,12 @@ public object GameExportCodec {
         return writeJson(
             linkedMapOf(
                 "schemaVersion" to SCHEMA_VERSION,
-                "gameId" to export.gameId,
-                "startedAtEpochSec" to export.startedAtEpochSec,
+                "gameId" to record.id,
+                "startedAtEpochSec" to record.startedAtEpochSec,
                 "endedAtEpochSec" to export.endedAtEpochSec,
                 "appVersion" to export.appVersion,
                 "engineCommit" to export.engineCommit,
+                "engineMath" to export.engineMath,
                 "engineConfig" to export.config.settings(),
                 "seed" to export.seed,
                 "canonicalSeats" to record.canonicalSeats,
@@ -203,13 +206,14 @@ public object GameExportCodec {
                 hasCorrections = root.boolean("hasCorrections"),
                 tookBackExclusion = root.boolean("userTookBackExclusion"),
                 isTest = root.boolean("isTest"),
+                id = root.textOrNull("gameId"),
+                startedAtEpochSec = root.longOrNull("startedAtEpochSec"),
             ),
             steps = steps.map { decodeEstimate(it, setup.caller) },
             holder = holder(outcome, setup.caller),
             source = enum(outcome.text("source")),
-            gameId = root.textOrNull("gameId"),
-            startedAtEpochSec = root.longOrNull("startedAtEpochSec"),
             endedAtEpochSec = root.longOrNull("endedAtEpochSec"),
+            engineMath = root.text("engineMath"),
         )
     }
 

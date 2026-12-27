@@ -5,6 +5,7 @@
   "endedAtEpochSec": null,
   "appVersion": "test",
   "engineCommit": "test",
+  "engineMath": "portable-1",
   "engineConfig": {
     "prior.callerAlone": 0.05,
     "prior.callerSuitTilt": 0.8174,
@@ -60,7 +61,7 @@
   "userExcludesCalledCard": false,
   "userTookBackExclusion": false,
   "steps": [
-    {"step": 0, "probabilities": [0.23749999999999996, 0.23749999999999996, 0.05, 0.23749999999999996, 0.23749999999999996], "shown": ["24%", "24%", "5%", "24%", "24%"], "samples": null, "effectiveSamples": null, "durationMs": 0.172792}
+    {"step": 0, "probabilities": [0.23749999999999996, 0.23749999999999996, 0.05, 0.23749999999999996, 0.23749999999999996], "shown": ["24%", "24%", "5%", "24%", "24%"], "samples": null, "effectiveSamples": null, "durationMs": 0.178951}
   ],
   "outcome": {
     "isComplete": false,

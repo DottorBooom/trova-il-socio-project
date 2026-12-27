@@ -120,7 +120,7 @@ class CanonicalSeatsTest {
     @Test
     fun `a record survives saving, and games of older versions are told apart`() {
         val record = GameRecord(Game.start(setup(me = 1).copy(iDontHaveCalledCard = true))).play(card("5D"))
-        for (state in listOf(record, record.undo(), record.admitCalledCard(), record.copy(isTest = true))) {
+        for (state in listOf(record, record.undo(), record.admitCalledCard(), record.copy(isTest = true, id = "a-b", startedAtEpochSec = 7, millis = listOf(0.5, 1e-3)))) {
             assertEquals(state, GameCodec.decodeRecord(GameCodec.encodeRecord(state)))
         }
         val older = GameCodec.decodeRecord(GameCodec.encode(record.game))

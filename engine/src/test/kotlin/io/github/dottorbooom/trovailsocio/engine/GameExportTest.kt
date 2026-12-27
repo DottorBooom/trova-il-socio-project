@@ -1,9 +1,12 @@
 package io.github.dottorbooom.trovailsocio.engine
 
 import io.github.dottorbooom.trovailsocio.engine.simulation.ReplaySample
+import io.github.dottorbooom.trovailsocio.engine.simulation.readGames
 import io.github.dottorbooom.trovailsocio.engine.simulation.replay
 import io.github.dottorbooom.trovailsocio.engine.simulation.replaySamples
 import java.io.File
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -76,11 +79,50 @@ class GameExportTest {
         assertContains(GameExportCodec.encode(exports.getValue("blind-undeclared")), "\"source\": \"unknown\"")
 
         // Seat 1 of the app's list, while seat 3 led.
-        val record = GameRecord(Game.start(setup(opener = 3)).playAll("5D 7D"))
+        val record = GameRecord(Game.start(setup(opener = 3)).playAll("5D 7D"), id = "x", startedAtEpochSec = 5)
         val timeline = EstimateTimeline(PartnerEstimator(), canonicalSeats = true).updateTimed(record.game)
-        val declared = GameExport.of(record, timeline, EstimatorConfig.DEFAULT, 0, "1", "2", declaredHolder = 1, gameId = "x", startedAtEpochSec = 5)
+        val declared = GameExport.of(record, timeline, EstimatorConfig.DEFAULT, 0, "1", "2", declaredHolder = 1)
         assertEquals(listOf(3, OutcomeSource.DECLARED_AT_END), listOf(declared.holder, declared.source))
         assertEquals(declared, GameExportCodec.decode(GameExportCodec.encode(declared)))
+        // The answer can be changed later, but not against the plays.
+        assertEquals(listOf(null, OutcomeSource.UNKNOWN), declared.declareHolder(null).let { listOf(it.holder, it.source) })
+        assertTrue(GameExportCodec.encode(declared.declareHolder(declared.game.setup.caller)).contains("\"isSolo\": true"))
+        assertFailsWith<IllegalArgumentException> { solo.declareHolder(null) }
+        assertFailsWith<IllegalArgumentException> { exports.getValue("ruled-out-caller").copy(holder = null, source = OutcomeSource.UNKNOWN) }
+    }
+
+    @Test
+    fun `nothing has to be declared if my own hand has the called card`() {
+        val hand = cards("3C 6D 3D 6S 7S JS KS 4B").toSet()
+        val record = GameRecord(Game.start(setup(opener = 3, me = 2, myHand = hand)).playAll("5D 7D"))
+        val timeline = EstimateTimeline(PartnerEstimator(), canonicalSeats = true).updateTimed(record.game)
+        val export = GameExport.of(record, timeline, EstimatorConfig.DEFAULT, 0, "1", "2")
+        assertEquals(listOf(4, OutcomeSource.DECLARED_AT_END), listOf(export.holder, export.source))
+    }
+
+    @Test
+    fun `games made with other maths are told apart`() {
+        val other = GameExportCodec.decode(GameExportCodec.encode(exports.getValue("took-back").copy(engineMath = "portable-0")))
+        assertEquals("portable-0", other.engineMath)
+        assertFalse(replay(other).mustBeExact)
+    }
+
+    @Test
+    fun `a whole archive is read from one file`() {
+        val file = File.createTempFile("games", ".zip")
+        try {
+            ZipOutputStream(file.outputStream()).use { zip ->
+                for (name in listOf("took-back", "blind-undeclared")) {
+                    zip.putNextEntry(ZipEntry("$name.json"))
+                    zip.write(GameExportCodec.encode(exports.getValue(name)).encodeToByteArray())
+                }
+            }
+            val games = readGames(file)
+            assertEquals(listOf("took-back.json", "blind-undeclared.json"), games.map { it.first })
+            assertEquals(exports.getValue("took-back"), GameExportCodec.decode(games.first().second))
+        } finally {
+            file.delete()
+        }
     }
 
     @Test

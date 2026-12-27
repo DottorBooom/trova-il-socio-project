@@ -33,6 +33,9 @@ public object GameCodec {
         properties["record.hasCorrections"] = record.hasCorrections.toString()
         properties["record.tookBackExclusion"] = record.tookBackExclusion.toString()
         properties["record.isTest"] = record.isTest.toString()
+        record.id?.let { properties["record.id"] = it }
+        record.startedAtEpochSec?.let { properties["record.startedAt"] = it.toString() }
+        properties["record.millis"] = record.millis.joinToString(" ")
         return StringWriter().also { properties.store(it, null) }.toString()
     }
 
@@ -47,6 +50,9 @@ public object GameCodec {
             hasCorrections = flag("hasCorrections") || game.events.any { it is GameEvent.PlayerCorrected },
             tookBackExclusion = flag("tookBackExclusion"),
             isTest = flag("isTest"),
+            id = properties.getProperty("record.id"),
+            startedAtEpochSec = properties.getProperty("record.startedAt")?.toLong(),
+            millis = words(properties.getProperty("record.millis").orEmpty()).map { it.toDouble() },
         )
     }
 

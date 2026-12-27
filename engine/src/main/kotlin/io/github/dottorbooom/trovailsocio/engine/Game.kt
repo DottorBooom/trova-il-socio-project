@@ -134,6 +134,9 @@ public class Game private constructor(public val setup: GameSetup, public val ev
     /** Changes who played the [playIndex]-th card of the game, counting from 0. */
     public fun correctPlayer(playIndex: Int, player: Int): Game = with(GameEvent.PlayerCorrected(playIndex, player))
 
+    /** The same game for a user who says they do not have the called card. */
+    public fun excludeCalledCard(): Game = Game(setup.copy(iDontHaveCalledCard = true), events)
+
     /** The same game for a user who takes back not having the called card. */
     public fun admitCalledCard(): Game = Game(setup.copy(iDontHaveCalledCard = false), events)
 

@@ -62,10 +62,16 @@ private data class Call(
 )
 
 @Composable
-fun SetupScreen(preferences: Preferences, onPreferences: (Preferences) -> Unit, onStart: (GameSetup) -> Unit) {
+fun SetupScreen(
+    preferences: Preferences,
+    onPreferences: (Preferences) -> Unit,
+    onArchive: () -> Unit,
+    onStart: (GameSetup, isTest: Boolean) -> Unit,
+) {
     var step by rememberSaveable { mutableIntStateOf(0) }
     var hand by remember { mutableStateOf(emptySet<Card>()) }
     var call by remember { mutableStateOf(Call()) }
+    var isTest by rememberSaveable { mutableStateOf(false) }
     var showRules by rememberSaveable { mutableStateOf(false) }
     val players = preferences.players.mapIndexed { seat, name -> name.trim().ifEmpty { "Giocatore ${seat + 1}" } }
     val rules = preferences.rules
@@ -96,6 +102,7 @@ fun SetupScreen(preferences: Preferences, onPreferences: (Preferences) -> Unit, 
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
             )
+            if (step == 0) TextButton(onClick = onArchive) { Text("Archivio") }
             TextButton(onClick = { showRules = true }) { Text("Regole") }
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
@@ -114,6 +121,7 @@ fun SetupScreen(preferences: Preferences, onPreferences: (Preferences) -> Unit, 
                 else -> {
                     CallStep(players, rules, call, blind) { call = it }
                     if (calledCard != null) CalledCardAnswer(question, calledCard, call.ruledOut) { call = call.copy(ruledOut = it) }
+                    Section("Archivio") { Toggle("Partita di prova", isTest) { isTest = it } }
                 }
             }
         }
@@ -144,6 +152,7 @@ fun SetupScreen(preferences: Preferences, onPreferences: (Preferences) -> Unit, 
                                 iDontHaveCalledCard = call.ruledOut == calledCard &&
                                     (question == CalledCardQuestion.ASK || question == CalledCardQuestion.ASK_CALLER),
                             ),
+                            isTest,
                         )
                     }
                 },

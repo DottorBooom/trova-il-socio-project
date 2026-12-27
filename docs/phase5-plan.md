@@ -6,7 +6,7 @@ The aim is to collect real games and to explain the estimates better. The model 
 |---|---|---|
 | **A** | "I don't have the called card", causes in the "Perché" tab, cost of the estimate on screen | done, not released |
 | **B** | JSON v1: schema, writing, reading, exact replay on a PC | done, not released |
-| **C** | Archive of the games played, export, question about the partner; release `1.2.0` | to be approved |
+| **C** | Archive of the games played, export, question about the partner | done; release `1.2.0` to be approved |
 
 The app keeps asking for no permissions and gains no libraries.
 
@@ -38,17 +38,16 @@ The format is described in [`game-format.md`](game-format.md). It is written and
 - Seats are counted from whoever led the first trick, both in the file and in the estimate itself, so a PC repeats the estimates of the phone **to the last bit**. Tests check it on games computed on Android: with a hand, as an observer, without the called card, blind, with a caller alone, corrected and interrupted.
 - That also needed the engine's own `exp`, `ln`, powers and random generator. They move the probabilities of 1.1.0 by less than 1e-14.
 - Games already in progress keep the old seats and are marked, since their replay can differ by sampling noise.
-- The app records what a file needs, but cannot export yet: that is step C.
 
 ## Step C: archive and export
 
-- Every game is kept in the private storage of the app. A game closed with "Nuova" **before its first trick is complete is not kept**.
-- Games with undos or corrections are flagged by the app (`hasCorrections`); the user can mark a game as a trial (`isTest`). Both can be left out of an analysis.
-- **At most 200 games**, the oldest making room for the newest. Games can be deleted one by one or all together.
-- If a game is closed before the partner is known, the app asks who it was; "I don't know" is an answer.
-- Export of one game or of all of them, through the system's share sheet or file picker. The app sends nothing by itself.
-- The archive holds names, so it must not leave the phone by itself. The app already opts out of cloud backups; transfers to a new phone, which Android 12 and later handle separately, need a rule of their own.
-- Games saved by earlier versions must still open.
+- **Archive.** A game that is closed is kept in the private storage of the app, unless its first trick was not complete. At most 200 games: the oldest make room for the newest. They can be deleted one by one or all together.
+- **Flags.** `hasCorrections` is set by undos, corrections and by taking back "I don't have it"; `isTest` by the user, before the game or later from the archive.
+- **Outcome.** If a game is closed before the called card is played, the app asks who the partner was; the question can be skipped, and the answer changed later. It only offers players who can still have the card. Nothing is asked if the card is in the hand the user entered.
+- **Blind first trick.** Once the suit is declared, a user without a hand is asked whether they lack the called card, with the same rules as in step A. Undoing the declaration clears the answer.
+- **Export.** One game as JSON or the whole archive as a zip, through the system's share sheet or file picker. No permission is needed and the app sends nothing by itself.
+- **Names** stay on the phone, and the archive is left out of cloud backups and of transfers to a new phone: export it first to keep it.
+- Games in progress saved by version 1.1.0 still open, and are archived with `canonicalSeats` false.
 
 ## Using real games
 

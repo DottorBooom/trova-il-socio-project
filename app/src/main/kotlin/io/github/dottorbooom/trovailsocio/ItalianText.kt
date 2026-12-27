@@ -2,13 +2,18 @@ package io.github.dottorbooom.trovailsocio
 
 import io.github.dottorbooom.trovailsocio.engine.BlindFirstTrick
 import io.github.dottorbooom.trovailsocio.engine.Card
+import io.github.dottorbooom.trovailsocio.engine.GamePhase
 import io.github.dottorbooom.trovailsocio.engine.IllegalMove
+import io.github.dottorbooom.trovailsocio.engine.OutcomeSource
 import io.github.dottorbooom.trovailsocio.engine.PlayDirection
 import io.github.dottorbooom.trovailsocio.engine.PlayEffect
 import io.github.dottorbooom.trovailsocio.engine.Rank
 import io.github.dottorbooom.trovailsocio.engine.Shift
 import io.github.dottorbooom.trovailsocio.engine.Suit
 import io.github.dottorbooom.trovailsocio.engine.describeChange
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 val Suit.label: String get() = name.lowercase(Locale.ROOT)
@@ -80,6 +85,35 @@ val IllegalMove.message: String
         IllegalMove.NO_SUCH_PLAY, IllegalMove.NO_SUCH_PLAYER -> "Correzione non valida"
         IllegalMove.CALLED_CARD_RULED_OUT -> "Hai indicato di non avere la carta chiamata"
     }
+
+/** A player as a possible holder of the called card: for the caller, that means playing alone. */
+fun holderLabel(players: List<String>, caller: Int, seat: Int): String = players[seat] + if (seat == caller) " da solo" else ""
+
+/** Who had the called card in an archived game, and how it is known. */
+fun ArchivedGame.outcomeText(): String {
+    val holder = export.holder ?: return "Socio sconosciuto"
+    val caller = export.game.setup.caller
+    val who = if (holder == caller) "${names[caller]} era da solo" else "Socio: ${names[holder]}"
+    return who + if (export.source == OutcomeSource.DECLARED_AT_END) " (indicato da te)" else ""
+}
+
+fun ArchivedGame.callText(): String {
+    val setup = export.game.setup
+    val card = export.game.calledCard?.label ?: "${setup.calledRank.label} al buio"
+    return "${names[setup.caller]} chiama $card · ${setup.target}"
+}
+
+fun ArchivedGame.dateText(zone: ZoneId = ZoneId.systemDefault()): String {
+    val seconds = export.record.startedAtEpochSec ?: export.endedAtEpochSec ?: return "Data sconosciuta"
+    return DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm", Locale.ITALY).withZone(zone).format(Instant.ofEpochSecond(seconds))
+}
+
+/** What to know before using the game to judge the estimates. */
+fun ArchivedGame.notes(): List<String> = listOfNotNull(
+    "interrotta".takeIf { export.game.phase != GamePhase.FINISHED },
+    "corretta".takeIf { export.record.hasCorrections },
+    "prova".takeIf { export.record.isTest },
+)
 
 /** One sentence about a play that moved the probability of [seat]. */
 fun Shift.explain(players: List<String>, caller: Int, seat: Int): String {

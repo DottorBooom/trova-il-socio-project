@@ -5,6 +5,7 @@
   "endedAtEpochSec": null,
   "appVersion": "test",
   "engineCommit": "test",
+  "engineMath": "portable-1",
   "engineConfig": {
     "prior.callerAlone": 0.05,
     "prior.callerSuitTilt": 0.8174,
@@ -34,7 +35,7 @@
   },
   "seed": 0,
   "canonicalSeats": true,
-  "hasCorrections": false,
+  "hasCorrections": true,
   "isTest": false,
   "players": [
     "G1",
@@ -60,11 +61,11 @@
   "userExcludesCalledCard": false,
   "userTookBackExclusion": true,
   "steps": [
-    {"step": 0, "probabilities": [0.23749999999999996, 0.23749999999999996, 0.23749999999999996, 0.05, 0.23749999999999996], "shown": ["24%", "24%", "24%", "5%", "24%"], "samples": null, "effectiveSamples": null, "durationMs": 0.172998},
-    {"step": 1, "trick": 1, "seat": 0, "card": "5D", "probabilities": [0.23890714650451236, 0.2375922406582932, 0.2368596143951961, 0.049709364285983826, 0.2369316341560146], "shown": ["24%", "24%", "24%", "5%", "24%"], "samples": 5000, "effectiveSamples": 4906.294128018235, "durationMs": 8.18117},
-    {"step": 2, "trick": 1, "seat": 1, "card": "7D", "probabilities": [0.23522961559830857, 0.24880917517686954, 0.23360088774878374, 0.048894475012535334, 0.23346584646350288], "shown": ["24%", "25%", "23%", "5%", "23%"], "samples": 5000, "effectiveSamples": 4876.050575270404, "durationMs": 12.444172},
-    {"step": 3, "trick": 1, "seat": 2, "card": "3C", "probabilities": [0.0, 0.0, 1.0, 0.0, 0.0], "shown": ["0%", "0%", "100%", "0%", "0%"], "samples": null, "effectiveSamples": null, "durationMs": 0.004647},
-    {"step": 4, "trick": 1, "seat": 3, "card": "4D", "probabilities": [0.0, 0.0, 1.0, 0.0, 0.0], "shown": ["0%", "0%", "100%", "0%", "0%"], "samples": null, "effectiveSamples": null, "durationMs": 9.63E-4}
+    {"step": 0, "probabilities": [0.23749999999999996, 0.23749999999999996, 0.23749999999999996, 0.05, 0.23749999999999996], "shown": ["24%", "24%", "24%", "5%", "24%"], "samples": null, "effectiveSamples": null, "durationMs": 0.188531},
+    {"step": 1, "trick": 1, "seat": 0, "card": "5D", "probabilities": [0.23890714650451236, 0.2375922406582932, 0.2368596143951961, 0.049709364285983826, 0.2369316341560146], "shown": ["24%", "24%", "24%", "5%", "24%"], "samples": 5000, "effectiveSamples": 4906.294128018235, "durationMs": 8.497935},
+    {"step": 2, "trick": 1, "seat": 1, "card": "7D", "probabilities": [0.23522961559830857, 0.24880917517686954, 0.23360088774878374, 0.048894475012535334, 0.23346584646350288], "shown": ["24%", "25%", "23%", "5%", "23%"], "samples": 5000, "effectiveSamples": 4876.050575270404, "durationMs": 12.448494},
+    {"step": 3, "trick": 1, "seat": 2, "card": "3C", "probabilities": [0.0, 0.0, 1.0, 0.0, 0.0], "shown": ["0%", "0%", "100%", "0%", "0%"], "samples": null, "effectiveSamples": null, "durationMs": 0.044805},
+    {"step": 4, "trick": 1, "seat": 3, "card": "4D", "probabilities": [0.0, 0.0, 1.0, 0.0, 0.0], "shown": ["0%", "0%", "100%", "0%", "0%"], "samples": null, "effectiveSamples": null, "durationMs": 0.001252}
   ],
   "outcome": {
     "isComplete": false,

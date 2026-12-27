@@ -85,7 +85,7 @@ Building needs JDK 21 and the Android SDK, with the packages listed in the [work
 | Command | What it does |
 |---|---|
 | `./gradlew :engine:test` | Tests the rules and the estimate |
-| `./gradlew :app:testDebugUnitTest` | Tests the texts and the setup questions of the app |
+| `./gradlew :app:testDebugUnitTest` | Tests the texts, the setup questions and the archive of the app |
 | `./gradlew :engine:simulate` | Measures the accuracy over bot games, in about a minute |
 | `./gradlew :engine:benchmark` | Measures the speed of the estimate |
 | `./gradlew :engine:replayGames --args="files"` | Repeats the estimates of exported games, bit by bit |
@@ -93,7 +93,7 @@ Building needs JDK 21 and the Android SDK, with the packages listed in the [work
 
 - `engine` is plain Kotlin: rules, game state and estimate. The assumptions about how people play are in [`estimator.properties`](engine/src/main/resources/estimator.properties).
 - `app` is the Compose interface.
-- [`docs/game-format.md`](docs/game-format.md) describes the format of exported games, which the app cannot write yet.
+- [`docs/game-format.md`](docs/game-format.md) describes the format of exported games, which the app will write from version 1.2.0 on.
 - [`docs/third-bot-protocol.md`](docs/third-bot-protocol.md) describes the last validation, fixed before running it.
 
 To publish a new version, raise `appVersion` in [`app/build.gradle.kts`](app/build.gradle.kts) and push to `main`. The APK is signed with the key in `app/debug.keystore`, which lets it update earlier versions. Anyone with that key can sign an update, so replace it before making this repository public.

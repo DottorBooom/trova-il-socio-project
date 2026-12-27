@@ -14,6 +14,12 @@ package io.github.dottorbooom.trovailsocio.engine
  * this notice is preserved.
  */
 
+/**
+ * Names everything in this file. It is written in exported games: change it with any change that can
+ * move a single bit of a result, or old games would seem to be repeated wrongly.
+ */
+public const val ENGINE_MATH: String = "portable-1"
+
 private const val LN2_HIGH = 6.93147180369123816490e-01
 private const val LN2_LOW = 1.90821492927058770002e-10
 private const val INVERSE_LN2 = 1.44269504088896338700e+00
@@ -95,9 +101,16 @@ internal fun portableLn(value: Double): Double {
 }
 
 internal fun portablePower(base: Double, exponent: Int): Double {
+    require(exponent >= 0) { "Negative exponent: $exponent" }
     var result = 1.0
     repeat(exponent) { result *= base }
     return result
+}
+
+/** For a [base] that is not negative. Less precise than the version for whole exponents. */
+internal fun portablePower(base: Double, exponent: Double): Double {
+    require(!(base < 0)) { "Negative base: $base" }
+    return if (exponent == 0.0 || base == 1.0) 1.0 else portableExp(exponent * portableLn(base))
 }
 
 /** The SplitMix64 generator, with the same numbers that java.util.SplittableRandom gives today. */

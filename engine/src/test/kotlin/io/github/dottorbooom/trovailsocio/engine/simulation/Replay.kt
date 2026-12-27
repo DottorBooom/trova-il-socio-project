@@ -1,10 +1,12 @@
 package io.github.dottorbooom.trovailsocio.engine.simulation
 
+import io.github.dottorbooom.trovailsocio.engine.ENGINE_MATH
 import io.github.dottorbooom.trovailsocio.engine.EstimateTimeline
 import io.github.dottorbooom.trovailsocio.engine.GameExport
 import io.github.dottorbooom.trovailsocio.engine.GameExportCodec
 import io.github.dottorbooom.trovailsocio.engine.PartnerEstimator
 import java.io.File
+import java.util.zip.ZipFile
 import kotlin.math.abs
 import kotlin.system.exitProcess
 
@@ -14,7 +16,7 @@ internal data class ReplayReport(
     /** Steps in which a probability, N or ESS is not the same to the last bit. */
     val differentSteps: List<Int>,
     val largestDifference: Double,
-    /** Without canonical seats the random numbers were others: only sampling noise can be told apart from an error. */
+    /** Without canonical seats the random numbers were others, and other maths may differ in the last bits. */
     val mustBeExact: Boolean,
 ) {
     val isExact: Boolean get() = differentSteps.isEmpty()
@@ -33,21 +35,32 @@ internal fun replay(export: GameExport): ReplayReport {
                 recorded.samples != now.samples
         },
         largestDifference = pairs.maxOf { (a, b) -> a.holderProbabilities.zip(b.holderProbabilities) { x, y -> abs(x - y) }.max() },
-        mustBeExact = export.record.canonicalSeats,
+        mustBeExact = export.record.canonicalSeats && export.engineMath == ENGINE_MATH,
     )
 }
 
-/** Arguments: exported files, or directories of them. Fails if a game that must be repeated exactly is not. */
+/** The names and contents of the games in [path]: a file, a whole archive (.zip) or a directory of both. */
+internal fun readGames(path: File): List<Pair<String, String>> = when {
+    path.isDirectory -> path.listFiles().orEmpty().sorted().flatMap(::readGames)
+    path.extension == "zip" -> ZipFile(path).use { zip ->
+        zip.entries().asSequence().map { it.name to zip.getInputStream(it).readBytes().decodeToString() }.toList()
+    }
+    else -> listOf(path.name to path.readText())
+}
+
+/** Arguments: exported games, archives or directories of them. Fails if a game that must be repeated exactly is not. */
 internal object Replay {
     @JvmStatic
     fun main(args: Array<String>) {
-        val files = args.flatMap { path -> File(path).let { if (it.isDirectory) it.listFiles().orEmpty().sorted() else listOf(it) } }
-        require(files.isNotEmpty()) { "No files to replay" }
-        val results = files.map { file ->
-            runCatching { replay(GameExportCodec.decode(file.readText())) }
-                .onSuccess { println("${file.name}: ${describe(it)}") }
-                .onFailure { println("${file.name}: cannot be read: ${it.message}") }
+        val games = args.flatMap { readGames(File(it)) }
+        require(games.isNotEmpty()) { "No games to replay" }
+        val results = games.map { (name, text) ->
+            runCatching {
+                val export = GameExportCodec.decode(text)
+                replay(export).also { println("$name: ${describe(it)} (version ${export.appVersion}, engine ${export.engineCommit})") }
+            }.onFailure { println("$name: cannot be read: ${it.message}") }
         }
+        println("${results.count { it.getOrNull()?.isExact == true }} of ${games.size} games are exact")
         if (results.any { it.getOrNull()?.isFailure != false }) exitProcess(1)
     }
 
@@ -56,7 +69,7 @@ internal object Replay {
         return when {
             report.isExact -> "exact, ${report.steps} steps"
             report.mustBeExact -> "NOT EXACT, $difference"
-            else -> "game from before canonical seats, $difference, which may be sampling noise"
+            else -> "$difference: computed before canonical seats or with other maths, so it may not be exact"
         }
     }
 }

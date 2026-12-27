@@ -46,6 +46,7 @@ import io.github.dottorbooom.trovailsocio.engine.callerSidePoints
 import io.github.dottorbooom.trovailsocio.engine.callerSideWon
 import io.github.dottorbooom.trovailsocio.engine.partnerKnowledge
 import io.github.dottorbooom.trovailsocio.engine.percent
+import io.github.dottorbooom.trovailsocio.holderLabel
 import io.github.dottorbooom.trovailsocio.label
 import io.github.dottorbooom.trovailsocio.labelWithArticle
 import kotlinx.coroutines.delay
@@ -60,9 +61,21 @@ fun GameScreen(game: Game, viewModel: GameViewModel) {
     val analysis = viewModel.analysis
 
     if (askNewGame) {
-        ConfirmDialog(
-            "Nuova partita", "La partita in corso andrà persa. I nomi restano salvati.", "Nuova partita",
-            onConfirm = viewModel::abandonGame, onDismiss = { askNewGame = false },
+        CloseDialog(game, onClose = viewModel::closeGame, onDismiss = { askNewGame = false })
+    }
+    if (viewModel.asksExclusion) {
+        val isCaller = game.setup.me == game.setup.caller
+        AlertDialog(
+            onDismissRequest = { viewModel.answerExclusion(false) },
+            title = { Text("Hai ${game.calledCard?.labelWithArticle}?") },
+            text = {
+                Text(
+                    if (isCaller) "Se non ce l'hai, l'app esclude che tu giochi da solo. Gli altri giocatori non lo sanno."
+                    else "Se non ce l'hai, l'app ti esclude dai possibili soci. Gli altri giocatori non lo sanno.",
+                )
+            },
+            confirmButton = { TextButton(onClick = { viewModel.answerExclusion(true) }) { Text("Non ce l'ho") } },
+            dismissButton = { TextButton(onClick = { viewModel.answerExclusion(false) }) { Text("Salta") } },
         )
     }
     viewModel.contradiction?.let { refused ->
@@ -80,7 +93,7 @@ fun GameScreen(game: Game, viewModel: GameViewModel) {
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 8.dp)) {
         Row(Modifier.fillMaxWidth().padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(callSummary(game), Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
-            TextButton(onClick = { if (game.phase == GamePhase.FINISHED) viewModel.abandonGame() else askNewGame = true }) { Text("Nuova") }
+            TextButton(onClick = { if (game.phase == GamePhase.FINISHED) viewModel.closeGame() else askNewGame = true }) { Text("Nuova") }
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (tab) {
@@ -101,6 +114,41 @@ fun GameScreen(game: Game, viewModel: GameViewModel) {
             }
         }
     }
+}
+
+/** Before leaving a game that is not finished. Asks who the partner was, unless it is already certain. */
+@Composable
+private fun CloseDialog(game: Game, onClose: (Int?) -> Unit, onDismiss: () -> Unit) {
+    val knowledge = game.partnerKnowledge
+    if (game.completedTricks.isEmpty()) {
+        return ConfirmDialog(
+            "Nuova partita", "Non c'è ancora una presa completa: la partita in corso andrà persa. I nomi restano salvati.", "Nuova partita",
+            onConfirm = { onClose(null) }, onDismiss = onDismiss,
+        )
+    }
+    if (knowledge.holder != null) {
+        return ConfirmDialog(
+            "Nuova partita", "La partita in corso si chiude e resta nell'archivio.", "Nuova partita",
+            onConfirm = { onClose(null) }, onDismiss = onDismiss,
+        )
+    }
+    val setup = game.setup
+    fun close(holder: Int?) {
+        onDismiss()
+        onClose(holder)
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Chi era il socio?") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("La partita si chiude e resta nell'archivio. Potrai cambiare la risposta anche dopo.")
+                Choices(knowledge.possibleHolders.toList(), null, { holderLabel(setup.players, setup.caller, it) }) { close(it) }
+            }
+        },
+        confirmButton = { TextButton(onClick = { close(null) }) { Text("Salta / non so") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Annulla") } },
+    )
 }
 
 private fun callSummary(game: Game): String {
@@ -293,7 +341,12 @@ private fun Result(game: Game, viewModel: GameViewModel) {
             fontWeight = FontWeight.Bold,
         )
         Text("$side $verb $points punti su ${setup.target} necessari.", style = MaterialTheme.typography.bodyLarge)
-        FilledTonalButton(onClick = viewModel::abandonGame) { Text("Nuova partita") }
+        FilledTonalButton(onClick = { viewModel.closeGame() }) { Text("Nuova partita") }
+        Text(
+            "La partita resta nell'archivio, da cui puoi esportarla.",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium,
+        )
     }
 }
 
