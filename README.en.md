@@ -8,12 +8,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/DottorBooom/trova-il-socio-project/releases/latest"><img src="https://img.shields.io/github/v/release/DottorBooom/trova-il-socio-project?label=release&color=1F4A38" alt="Latest version"></a>
-  <a href="https://github.com/DottorBooom/trova-il-socio-project/actions/workflows/build.yml"><img src="https://github.com/DottorBooom/trova-il-socio-project/actions/workflows/build.yml/badge.svg?branch=main" alt="CI status"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-B97D12" alt="MIT license"></a>
-  <img src="https://img.shields.io/badge/Android-9%2B-2B6A38" alt="Android 9 or later">
-  <img src="https://img.shields.io/badge/permissions-zero-2B6A38" alt="No permissions">
-  <a href="docs/benchmarks.md#replay"><img src="https://img.shields.io/badge/replayGames-exact-234C86" alt="Games replay exactly, to the bit"></a>
+  <a href="https://github.com/DottorBooom/trova-il-socio-project/releases/latest/download/trova-il-socio-latest.apk"><img src="docs/assets/download-en.svg" height="52" alt="Download for Android"></a>
+  <br>
+  <sub>Android 9 or later · free · no permissions needed</sub>
 </p>
 
 <p align="center"><a href="#installation">Installation</a> · <a href="#how-to-use-it-at-the-table">How to use it</a> · <a href="#help-me-with-real-games">Real games</a> · <a href="#contributing-and-forking">Docs</a></p>

@@ -8,12 +8,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/DottorBooom/trova-il-socio-project/releases/latest"><img src="https://img.shields.io/github/v/release/DottorBooom/trova-il-socio-project?label=release&color=1F4A38" alt="Ultima versione"></a>
-  <a href="https://github.com/DottorBooom/trova-il-socio-project/actions/workflows/build.yml"><img src="https://github.com/DottorBooom/trova-il-socio-project/actions/workflows/build.yml/badge.svg?branch=main" alt="Stato della CI"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/licenza-MIT-B97D12" alt="Licenza MIT"></a>
-  <img src="https://img.shields.io/badge/Android-9%2B-2B6A38" alt="Android 9 o successivo">
-  <img src="https://img.shields.io/badge/permessi-zero-2B6A38" alt="Zero permessi">
-  <a href="docs/benchmarks.md#replay"><img src="https://img.shields.io/badge/replayGames-exact-234C86" alt="Replay delle partite esatto al bit"></a>
+  <a href="https://github.com/DottorBooom/trova-il-socio-project/releases/latest/download/trova-il-socio-latest.apk"><img src="docs/assets/download-it.svg" height="52" alt="Scarica per Android"></a>
+  <br>
+  <sub>Android 9 o successivo · gratis · nessun permesso richiesto</sub>
 </p>
 
 <p align="center"><a href="#installazione">Installazione</a> · <a href="#come-si-usa-al-tavolo">Come si usa</a> · <a href="#aiutami-con-partite-reali">Partite reali</a> · <a href="#per-chi-vuole-contribuire-o-fare-un-fork">Docs</a></p>
