@@ -69,6 +69,7 @@ It needs Android 9 or later. The app **asks for no permissions**.
 
 - **Samsung:** if *Auto Blocker* prevents the installation, turn it off in *Settings > Security and privacy*, install the app, and turn it back on.
 - **Updates:** install the new version over the old one, without uninstalling. The game in progress and the archive are kept.
+- **Notices of new versions (optional):** the free app [Obtainium](https://github.com/ImranR98/Obtainium) checks the releases and installs the updates. Add `https://github.com/DottorBooom/trova-il-socio-project` and, if it asks which APK to use, choose `trova-il-socio-latest.apk`. It also works if you have already installed Trova il socio.
 - **Changing phone:** first export the archive with **Archive → Save all**. It holds the names of the players, so it is left out of Android's backups and transfer on purpose.
 
 <details>

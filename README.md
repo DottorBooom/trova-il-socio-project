@@ -69,6 +69,7 @@ Serve Android 9 o successivo. L'app **non chiede nessun permesso**.
 
 - **Samsung:** se il *Blocco automatico* (Auto Blocker) impedisce l'installazione, disattivalo in *Impostazioni > Sicurezza e privacy*, installa l'app e riattivalo.
 - **Aggiornamenti:** installa la nuova versione sopra la vecchia, senza disinstallare. Partita in corso e archivio restano.
+- **Avvisi sulle nuove versioni (facoltativo):** l'app gratuita [Obtainium](https://github.com/ImranR98/Obtainium) controlla le release e installa gli aggiornamenti. Aggiungi `https://github.com/DottorBooom/trova-il-socio-project` e, se chiede quale APK usare, scegli `trova-il-socio-latest.apk`. Va bene anche se hai già installato Trova il socio.
 - **Cambio telefono:** prima esporta l'archivio con **Archivio → Salva tutto**. Contiene i nomi dei giocatori, quindi è escluso apposta dai backup e dal trasferimento di Android.
 
 <details>
